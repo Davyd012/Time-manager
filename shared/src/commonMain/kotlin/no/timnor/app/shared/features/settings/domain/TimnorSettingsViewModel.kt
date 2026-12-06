@@ -18,7 +18,7 @@ import kotlin.time.Clock
 import no.timnor.app.shared.data.backup.TimnorBackupImport
 import no.timnor.app.shared.data.backup.UnsupportedTimnorBackupVersionException
 import no.timnor.app.shared.data.backup.decodeTimnorBackup
-import no.timnor.app.shared.data.backup.encodeTimnorBackupV2
+import no.timnor.app.shared.data.backup.encodeTimnorBackup
 import no.timnor.app.shared.data.backup.toStoredProjects
 import no.timnor.app.shared.data.backup.toStoredWorks
 import no.timnor.app.shared.data.export.createTimnorXlsx
@@ -92,7 +92,7 @@ class TimnorSettingsViewModel(
             mutableState.value = TimnorSettingsUiState(busy = true, progress = TimnorSettingsProgress.CreatingBackup)
             try {
                 val snapshot = persistence.snapshotBackup()
-                val contents = encodeTimnorBackupV2(
+                val contents = encodeTimnorBackup(
                     snapshot.projects,
                     snapshot.works,
                     snapshot.sharedHoursRecords,

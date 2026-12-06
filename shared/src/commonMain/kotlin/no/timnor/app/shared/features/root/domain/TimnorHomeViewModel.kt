@@ -14,6 +14,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.minus
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -31,7 +33,10 @@ import no.timnor.app.shared.domain.work.createManualWork
 import no.timnor.app.shared.domain.work.defaultManualWorkStart
 import no.timnor.app.shared.domain.work.durationBetweenWorkTimes
 import no.timnor.app.shared.domain.work.manualWorkDurationSeconds
-import no.timnor.app.shared.domain.work.plannedWeekdayWork
+import no.timnor.app.shared.domain.work.RegularWorkHours
+import no.timnor.app.shared.domain.work.WeeklyWorkSchedule
+import no.timnor.app.shared.domain.work.plannedWorkDays
+import no.timnor.app.shared.domain.work.startDate
 import no.timnor.app.shared.domain.calendar.monthGridLayout
 import no.timnor.app.shared.domain.project.toggleProjectSelection
 import no.timnor.app.shared.domain.stopwatch.canChangeStopwatchProject
@@ -57,6 +62,7 @@ data class TimnorHomeUiState(
     val projectDescription: String = "",
     val projectHourlyRate: String? = null,
     val projectWeekendRate: String? = null,
+    val projectWeeklySchedule: WeeklyWorkSchedule = WeeklyWorkSchedule.Default,
     val editingProjectId: Int? = null,
     val workDate: String = currentLocalDate().toString(),
     val workStartTime: String = "00:00",
@@ -71,7 +77,18 @@ data class TimnorHomeUiState(
     /** Null selects every current project, matching the Android calendar filter semantics. */
     val selectedCalendarProjectIds: Set<Int>? = null,
     val error: TimnorHomeError? = null,
+    val today: LocalDate = currentLocalDate(),
+    val copyHoursInProgress: Boolean = false,
+    val copyHoursFeedback: CopyHoursFeedback? = null,
 ) {
+    val copyHoursSource: LocalDate?
+        get() {
+            val source = if (selectedCalendarDate == today) today.minus(1, DateTimeUnit.DAY) else selectedCalendarDate
+            if (works.any { it.startDate == today }) return null
+            val projectIds = projects.mapTo(mutableSetOf(), StoredProject::id)
+            return source.takeIf { works.any { it.time > 0 && it.project in projectIds && it.startDate == source } }
+        }
+
     val sharedWorkIndicatorsByProject: Map<Int, SharedWorkSyncIndicator>
         get() {
             val projectsByWorkId = works.associate { it.id to it.project }
@@ -84,6 +101,8 @@ data class TimnorHomeUiState(
     val editingWorkSyncIndicator: SharedWorkSyncIndicator?
         get() = editingWorkId?.let(sharedWorkIndicators::get)
 }
+
+enum class CopyHoursFeedback { COPIED, STORAGE_ERROR }
 
 enum class TimnorHomeError { INVALID_PROJECT, INVALID_HOURLY_RATE, INVALID_WORK, STORAGE, ACTIVE_STOPWATCH_PROJECT }
 
@@ -105,11 +124,13 @@ class TimnorHomeViewModel(
         TimnorHomeUiState(
             calendarMonth = LocalDate(initialDate.year, initialDate.month.ordinal + 1, 1),
             selectedCalendarDate = initialDate,
+            today = currentLocalDate(clock),
             selectedCalendarProjectIds = calendarProjectFilterStore?.load(),
         ),
     )
     val state: StateFlow<TimnorHomeUiState> = mutableState.asStateFlow()
     private var stopwatchSaveInProgress = false
+    private var periodSaveInProgress = false
 
     init {
         viewModelScope.launch {
@@ -201,6 +222,7 @@ class TimnorHomeViewModel(
             name = cleanName,
             hourlyRateOre = hourlyRateOre,
             weekendHourlyRateOre = weekendHourlyRateOre,
+            weeklySchedule = form.projectWeeklySchedule.takeUnless { it == WeeklyWorkSchedule.Default },
             description = form.projectDescription.trim(),
             id = form.editingProjectId ?: 0,
         )
@@ -232,6 +254,14 @@ class TimnorHomeViewModel(
         mutableState.update { it.copy(projectWeekendRate = rate, error = null) }
     }
 
+    fun updateRegularHours(weekday: Int, hours: RegularWorkHours?) {
+        mutableState.update { current ->
+            val days = current.projectWeeklySchedule.days
+            val updated = if (hours == null) days - weekday else days + (weekday to hours)
+            current.copy(projectWeeklySchedule = WeeklyWorkSchedule(updated), error = null)
+        }
+    }
+
     fun editProject(project: StoredProject) {
         mutableState.update {
             it.copy(
@@ -239,6 +269,7 @@ class TimnorHomeViewModel(
                 projectDescription = project.description,
                 projectHourlyRate = project.hourlyRateOre?.let { formatPayAmount(it.toLong(), ".") },
                 projectWeekendRate = project.weekendHourlyRateOre?.let { formatPayAmount(it.toLong(), ".") },
+                projectWeeklySchedule = project.weeklySchedule ?: WeeklyWorkSchedule.Default,
                 editingProjectId = project.id,
                 error = null,
             )
@@ -252,6 +283,7 @@ class TimnorHomeViewModel(
                 projectDescription = "",
                 projectHourlyRate = null,
                 projectWeekendRate = null,
+                projectWeeklySchedule = WeeklyWorkSchedule.Default,
                 editingProjectId = null,
                 error = it.error.takeUnless { error ->
                     error == TimnorHomeError.INVALID_PROJECT || error == TimnorHomeError.INVALID_HOURLY_RATE
@@ -526,27 +558,63 @@ class TimnorHomeViewModel(
         )
     }
 
+    fun refreshCopyDate() {
+        val today = currentLocalDate(clock)
+        mutableState.update { if (it.today == today) it else it.copy(today = today, copyHoursFeedback = null) }
+    }
+
+    fun clearCopyHoursFeedback() {
+        mutableState.update { it.copy(copyHoursFeedback = null) }
+    }
+
+    fun copyHoursToToday() {
+        val previousToday = mutableState.value.today
+        refreshCopyDate()
+        val current = mutableState.value
+        if (current.today != previousToday || current.copyHoursInProgress) return
+        val source = current.copyHoursSource ?: return
+        mutableState.update { it.copy(copyHoursInProgress = true, copyHoursFeedback = null) }
+        viewModelScope.launch {
+            try {
+                val count = persistence.copyWorkDay(source, current.today)
+                if (count > 0) {
+                    mutableState.update { it.copy(copyHoursFeedback = CopyHoursFeedback.COPIED) }
+                    onSharedWorkChanged()
+                }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                mutableState.update { it.copy(copyHoursFeedback = CopyHoursFeedback.STORAGE_ERROR) }
+            } finally {
+                mutableState.update { it.copy(copyHoursInProgress = false) }
+            }
+        }
+    }
+
     fun submitManualWorkPeriod(dates: List<LocalDate>, onResult: (Boolean) -> Unit = {}) {
+        if (periodSaveInProgress) return
         val form = mutableState.value
-        val projectId = form.workProjectId
-            ?.takeIf { id -> form.projects.any { it.id == id } }
-        val plannedDays = plannedWeekdayWork(dates)
-        if (projectId == null || plannedDays.isEmpty()) {
+        val project = form.projects.firstOrNull { it.id == form.workProjectId } ?: form.projects.firstOrNull()
+        val plannedDays = project?.let { plannedWorkDays(dates, it.weeklySchedule ?: WeeklyWorkSchedule.Default) }.orEmpty()
+        if (project == null || plannedDays.isEmpty()) {
             mutableState.update { it.copy(error = TimnorHomeError.INVALID_WORK) }
             onResult(false)
             return
         }
-        val project = form.projects.first { it.id == projectId }
-        performStorageAction(onResult) {
+        periodSaveInProgress = true
+        performStorageAction(onResult = { saved ->
+            periodSaveInProgress = false
+            onResult(saved)
+        }) {
             persistence.upsertWorks(
                 plannedDays.map { day ->
                     StoredWork(
                         id = 0,
                         description = form.workDescription.trim(),
                         dateEpochSeconds = utcEpochSecondsFromLocalDateTime(
-                            LocalDateTime(day.date, LocalTime(7, 0)),
+                            LocalDateTime(day.date, day.startTime),
                         ),
-                        project = projectId,
+                        project = project.id,
                         task = 0,
                         time = day.timeSeconds,
                         appliedHourlyRateOre = project.hourlyRateFor(day.date),
@@ -706,4 +774,4 @@ class TimnorHomeViewModel(
     }
 }
 
-private fun currentLocalDate() = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
+private fun currentLocalDate(clock: Clock = Clock.System) = clock.now().toLocalDateTime(TimeZone.currentSystemDefault()).date

@@ -115,6 +115,9 @@ private class LocalPersistence : TimnorPersistence {
     override suspend fun deleteProject(project: StoredProject) = Unit
     override suspend fun upsertWork(work: StoredWork) = Unit
     override suspend fun upsertWorks(works: List<StoredWork>) = Unit
+    override suspend fun copyWorkDay(source: kotlinx.datetime.LocalDate, destination: kotlinx.datetime.LocalDate): Int =
+        error("Copy is not supported by this fixture")
+
     override suspend fun deleteWork(work: StoredWork) = Unit
     override suspend fun replaceAll(projects: List<StoredProject>, works: List<StoredWork>) = Unit
 }

@@ -1,6 +1,7 @@
 package no.timnor.app.core.database
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.datetime.LocalDate
 import no.timnor.app.core.repository.DataMutationCoordinator
 import no.timnor.app.shared.data.persistence.StoredProject
 import no.timnor.app.shared.data.persistence.StoredWork
@@ -43,6 +44,9 @@ class CoordinatedTimnorPersistence(
 
     override suspend fun upsertWorks(works: List<StoredWork>) =
         coordinator.mutate { delegate.upsertWorks(works) }
+
+    override suspend fun copyWorkDay(source: LocalDate, destination: LocalDate): Int =
+        coordinator.mutate { delegate.copyWorkDay(source, destination) }
 
     override suspend fun deleteWork(work: StoredWork) =
         coordinator.mutate { delegate.deleteWork(work) }

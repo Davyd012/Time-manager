@@ -1,6 +1,12 @@
 package no.timnor.app.core.database
 
 import androidx.room.withTransaction
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.plus
+import no.timnor.app.shared.domain.work.workDayCopies
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.toKotlinLocalDateTime
@@ -85,6 +91,18 @@ class RoomPersistenceStore(
         }
     }
 
+    override suspend fun copyWorkDay(source: LocalDate, destination: LocalDate): Int = database.withTransaction {
+        val workDao = database.workDao()
+        if (source == destination || workDao.hasWorkInDay(destination.startEpochSeconds(), destination.endEpochSeconds())) {
+            return@withTransaction 0
+        }
+        val sourceWorks = workDao.getWorksInDay(source.startEpochSeconds(), source.endEpochSeconds())
+        val projects = database.projectDao().getAll().map(Project::toStored)
+        val copies = workDayCopies(source, destination, projects, sourceWorks.map(Work::toStored))
+        copies.forEach { saveWork(it) }
+        copies.size
+    }
+
     override suspend fun deleteWork(work: StoredWork) = deleteWork(work, false)
 
     override suspend fun deleteWork(work: StoredWork, sharedDeletionConfirmed: Boolean) {
@@ -135,7 +153,12 @@ class RoomPersistenceStore(
     }
 }
 
-private fun Project.toStored() = StoredProject(description, name, id, hourlyRateOre, weekendHourlyRateOre)
+private fun LocalDate.startEpochSeconds(): Long =
+    utcEpochSecondsFromLocalDateTime(LocalDateTime(this, LocalTime(0, 0)))
+
+private fun LocalDate.endEpochSeconds(): Long = plus(1, DateTimeUnit.DAY).startEpochSeconds()
+
+private fun Project.toStored() = StoredProject(description, name, id, hourlyRateOre, weekendHourlyRateOre, weeklySchedule)
 
 private fun Work.toStored() = StoredWork(
     description = description,
@@ -148,7 +171,7 @@ private fun Work.toStored() = StoredWork(
     enteredEndMinute = enteredEndMinute,
 )
 
-private fun StoredProject.toEntity() = Project(description, name, id, hourlyRateOre, weekendHourlyRateOre)
+private fun StoredProject.toEntity() = Project(description, name, id, hourlyRateOre, weekendHourlyRateOre, weeklySchedule)
 
 private fun StoredWork.toEntity() = Work(
     description = description,

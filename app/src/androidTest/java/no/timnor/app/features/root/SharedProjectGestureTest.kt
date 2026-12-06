@@ -8,7 +8,12 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.assertIsDisplayed
@@ -51,6 +56,24 @@ class SharedProjectGestureTest {
         composeRule.onNodeWithText("Helgesats").assertExists()
         composeRule.onNodeWithText("Lagre endringer").assertIsDisplayed()
         composeRule.onNodeWithText("Avbryt").performClick()
+        composeRule.onNodeWithTag("project-editor").assertDoesNotExist()
+    }
+
+    @Test
+    fun projectEditorCanEnableAndConfigureSaturday() {
+        val viewModel = createViewModel()
+        showStopwatch(viewModel)
+        composeRule.onNodeWithTag("stopwatch-project-picker").performClick()
+        composeRule.onNodeWithTag("stopwatch-project-1")
+            .performCustomAccessibilityActionWithLabel("Rediger Test")
+
+        composeRule.onNodeWithText("Vanlig arbeidstid").performScrollTo().performClick()
+        val saturday = composeRule.onNodeWithText("Lørdag")
+        saturday.performScrollTo().assertIsOff().performClick()
+        saturday.assertIsOn()
+        composeRule.onAllNodesWithText("Start 07:00")
+            .assertCountEquals(6)
+        composeRule.onNodeWithText("Lagre endringer").performClick()
         composeRule.onNodeWithTag("project-editor").assertDoesNotExist()
     }
 
@@ -152,6 +175,9 @@ internal class ProjectPersistence(
     }
     override suspend fun upsertWork(work: StoredWork) = Unit
     override suspend fun upsertWorks(works: List<StoredWork>) = Unit
+    override suspend fun copyWorkDay(source: kotlinx.datetime.LocalDate, destination: kotlinx.datetime.LocalDate): Int =
+        error("Copy is not supported by this fixture")
+
     override suspend fun deleteWork(work: StoredWork) = Unit
     override suspend fun replaceAll(projects: List<StoredProject>, works: List<StoredWork>) = Unit
 }

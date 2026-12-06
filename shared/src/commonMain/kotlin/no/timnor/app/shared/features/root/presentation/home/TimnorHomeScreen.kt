@@ -43,6 +43,7 @@ import no.timnor.app.shared.features.root.domain.TimnorHomeViewModel
 import no.timnor.app.shared.features.root.presentation.home.components.CalendarSection
 import no.timnor.app.shared.features.root.presentation.home.components.calendarExpansionTarget
 import no.timnor.app.shared.features.root.presentation.home.calendarExpansionTravel
+import no.timnor.app.shared.features.root.presentation.home.components.CopyHoursSuggestion
 import no.timnor.app.shared.features.root.presentation.home.components.HomeDailyWorkList
 import no.timnor.app.shared.features.root.presentation.home.components.HomeHeaderBar
 import no.timnor.app.shared.features.root.presentation.home.new_work.WorkEntrySheet
@@ -248,6 +249,7 @@ fun TimnorHomeScreen(
                             collapsedHomeHeightPx = size.height
                         }
                     },
+                header = { CopyHoursSuggestion(state, viewModel) },
                 onEditWork = viewModel::editWork,
                 onAddWork = {
                     viewModel.beginManualWork()
@@ -273,6 +275,7 @@ fun TimnorHomeScreen(
             onProjectDescriptionChange = viewModel::updateProjectDescription,
             onProjectHourlyRateChange = viewModel::updateProjectHourlyRate,
             onProjectWeekendRateChange = viewModel::updateProjectWeekendRate,
+            onRegularHoursChange = viewModel::updateRegularHours,
             onSaveProject = viewModel::saveProjectForWork,
             onCancelProject = viewModel::cancelProjectEdit,
             onSelectPlannorTask = viewModel::selectPlannorTask,

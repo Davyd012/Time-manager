@@ -17,11 +17,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import kotlinx.datetime.LocalDate
-import no.timnor.app.shared.domain.work.plannedWeekdayWork
 import no.timnor.app.shared.generated.resources.Res
 import no.timnor.app.shared.generated.resources.delete
 import no.timnor.app.shared.generated.resources.done
 import no.timnor.app.shared.generated.resources.work_period_submit
+import no.timnor.app.shared.generated.resources.work_period_no_regular_days
 import no.timnor.app.shared.generated.resources.work_save_changes
 import no.timnor.app.shared.generated.resources.remove_work
 import no.timnor.app.shared.ui.theme.timnorSpacing
@@ -33,16 +33,24 @@ internal fun WorkEntryActions(
     isEditing: Boolean,
     periodRegistration: Boolean,
     periodDates: List<LocalDate>,
-    projectsExist: Boolean,
+    hasSelectedProject: Boolean,
+    hasScheduledDays: Boolean,
     canSave: Boolean,
     onSave: () -> Unit,
     onDelete: () -> Unit,
     onSubmitPeriod: (List<LocalDate>) -> Unit,
 ) {
     if (periodRegistration) {
+        if (hasSelectedProject && periodDates.isNotEmpty() && !hasScheduledDays) {
+            Text(
+                stringResource(Res.string.work_period_no_regular_days),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         Button(
             onClick = { onSubmitPeriod(periodDates) },
-            enabled = projectsExist && periodDates.size >= 2 && plannedWeekdayWork(periodDates).isNotEmpty(),
+            enabled = hasScheduledDays,
             modifier = Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.medium,
             colors = ButtonDefaults.buttonColors(

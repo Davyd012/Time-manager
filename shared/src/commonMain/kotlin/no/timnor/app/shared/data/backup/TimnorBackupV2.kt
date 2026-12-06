@@ -18,6 +18,7 @@ import no.timnor.app.shared.features.shared_hours.domain.PlannorProjectSelection
 import no.timnor.app.shared.features.shared_hours.domain.SharedTimeOutboxItem
 
 const val TIMNOR_BACKUP_V2_VERSION = 2
+const val TIMNOR_BACKUP_V3_VERSION = 3
 private const val MAX_SHARED_HOURS_RECORDS = 400_000
 private const val MAX_SHARED_HOURS_PAYLOAD_BYTES = 1_000_000
 private val BACKUP_SHARED_HOURS_TYPES = setOf(
@@ -47,17 +48,42 @@ data class TimnorBackupImport(
 
 private val backupV2Json = Json { ignoreUnknownKeys = false; isLenient = false }
 
+fun encodeTimnorBackup(
+    projects: List<StoredProject>,
+    works: List<StoredWork>,
+    sharedHoursRecords: List<SharedHoursBackupRecord>,
+    createdAt: String = Clock.System.now().toString(),
+): String = encodeTimnorBackupEnvelope(
+    version = if (projects.any { it.weeklySchedule != null }) TIMNOR_BACKUP_V3_VERSION else TIMNOR_BACKUP_V2_VERSION,
+    projects = projects,
+    works = works,
+    sharedHoursRecords = sharedHoursRecords,
+    createdAt = createdAt,
+)
+
 fun encodeTimnorBackupV2(
     projects: List<StoredProject>,
     works: List<StoredWork>,
     sharedHoursRecords: List<SharedHoursBackupRecord>,
     createdAt: String = Clock.System.now().toString(),
 ): String {
+    return encodeTimnorBackupEnvelope(TIMNOR_BACKUP_V2_VERSION, projects, works, sharedHoursRecords, createdAt)
+}
+
+private fun encodeTimnorBackupEnvelope(
+    version: Int,
+    projects: List<StoredProject>,
+    works: List<StoredWork>,
+    sharedHoursRecords: List<SharedHoursBackupRecord>,
+    createdAt: String,
+): String {
     val backup = TimnorBackupV2(
         format = TIMNOR_BACKUP_FORMAT,
-        version = TIMNOR_BACKUP_V2_VERSION,
+        version = version,
         createdAt = createdAt,
-        projects = projects.map { TimnorBackupProject(it.id, it.description, it.name, it.hourlyRateOre, it.weekendHourlyRateOre) },
+        projects = projects.map {
+            TimnorBackupProject(it.id, it.description, it.name, it.hourlyRateOre, it.weekendHourlyRateOre, it.weeklySchedule)
+        },
         works = works.map { work ->
             TimnorBackupWork(
                 id = work.id,
@@ -72,32 +98,33 @@ fun encodeTimnorBackupV2(
         },
         sharedHoursRecords = sharedHoursRecords,
     )
-    validateTimnorBackupV2(backup)
+    validateTimnorBackupEnvelope(backup)
     return backupV2Json.encodeToString(backup).also { encoded ->
         require(encoded.encodeToByteArray().size <= TIMNOR_BACKUP_MAX_BYTES)
     }
 }
 
-/** Reads both existing version-1 files and version-2 files with account-scoped sync metadata. */
+/** Reads supported backups, including version 3 with weekly project schedules. */
 fun decodeTimnorBackup(contents: String): TimnorBackupImport {
     require(contents.encodeToByteArray().size <= TIMNOR_BACKUP_MAX_BYTES)
     val root = backupV2Json.parseToJsonElement(contents).jsonObject
     val version = root["version"]?.jsonPrimitive?.intOrNull
         ?: throw IllegalArgumentException("Missing backup version")
-    if (version > TIMNOR_BACKUP_V2_VERSION) throw UnsupportedTimnorBackupVersionException(version)
+    if (version > TIMNOR_BACKUP_V3_VERSION) throw UnsupportedTimnorBackupVersionException(version)
     return when (version) {
         TIMNOR_BACKUP_VERSION -> decodeTimnorBackupV1(contents).let { backup ->
             TimnorBackupImport(backup.projects, backup.works, emptyList(), backup.createdAt, backup.version)
         }
-        TIMNOR_BACKUP_V2_VERSION -> backupV2Json.decodeFromString<TimnorBackupV2>(contents).also(::validateTimnorBackupV2).let {
-            TimnorBackupImport(it.projects, it.works, it.sharedHoursRecords, it.createdAt, it.version)
+        TIMNOR_BACKUP_V2_VERSION, TIMNOR_BACKUP_V3_VERSION -> {
+            val backup = backupV2Json.decodeFromString<TimnorBackupV2>(contents).also(::validateTimnorBackupEnvelope)
+            TimnorBackupImport(backup.projects, backup.works, backup.sharedHoursRecords, backup.createdAt, backup.version)
         }
         else -> throw IllegalArgumentException("Unsupported backup version")
     }
 }
 
 fun TimnorBackupImport.toStoredProjects(): List<StoredProject> =
-    projects.map { StoredProject(it.description, it.name, it.id, it.hourlyRateOre, it.weekendHourlyRateOre) }
+    projects.map { StoredProject(it.description, it.name, it.id, it.hourlyRateOre, it.weekendHourlyRateOre, it.weeklySchedule) }
 
 fun TimnorBackupImport.toStoredWorks(): List<StoredWork> = works.map { backupWork ->
     val date = kotlinx.datetime.LocalDateTime.parse(backupWork.date)
@@ -113,8 +140,9 @@ fun TimnorBackupImport.toStoredWorks(): List<StoredWork> = works.map { backupWor
     )
 }
 
-fun validateTimnorBackupV2(value: TimnorBackupV2) {
-    require(value.format == TIMNOR_BACKUP_FORMAT && value.version == TIMNOR_BACKUP_V2_VERSION)
+private fun validateTimnorBackupEnvelope(value: TimnorBackupV2) {
+    require(value.format == TIMNOR_BACKUP_FORMAT)
+    if (value.version == TIMNOR_BACKUP_V2_VERSION) require(value.projects.all { it.weeklySchedule == null })
     require(value.projects.size <= 100_000 && value.works.size <= 100_000)
     require(value.projects.map(TimnorBackupProject::id).toSet().size == value.projects.size)
     require(value.projects.all { it.hourlyRateOre == null || it.hourlyRateOre in 0..MAX_HOURLY_RATE_ORE })

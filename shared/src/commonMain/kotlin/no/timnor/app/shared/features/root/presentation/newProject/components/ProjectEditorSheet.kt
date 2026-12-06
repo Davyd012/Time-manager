@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
+import no.timnor.app.shared.domain.work.RegularWorkHours
 import no.timnor.app.shared.features.root.domain.TimnorHomeError
 import no.timnor.app.shared.features.root.domain.TimnorHomeUiState
 import no.timnor.app.shared.generated.resources.Res
@@ -47,6 +48,7 @@ internal fun ProjectEditorSheet(
     onProjectDescriptionChange: (String) -> Unit,
     onProjectHourlyRateChange: (String?) -> Unit,
     onProjectWeekendRateChange: (String?) -> Unit,
+    onRegularHoursChange: (Int, RegularWorkHours?) -> Unit,
     onSaveProject: ((Boolean) -> Unit) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -108,6 +110,7 @@ internal fun ProjectEditorSheet(
                     onRateChange = onProjectHourlyRateChange,
                     onWeekendRateChange = onProjectWeekendRateChange,
                 )
+                ProjectRegularHoursField(state.projectWeeklySchedule, onRegularHoursChange)
                 state.error?.let { error ->
                     when (error) {
                         TimnorHomeError.INVALID_PROJECT -> Text(

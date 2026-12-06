@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.CornerBasedShape
@@ -41,11 +42,11 @@ internal fun HomeDailyWorkList(
     isDraggingCalendar: Boolean,
     onEditWork: (StoredWork) -> Unit,
     onAddWork: () -> Unit,
+    header: @Composable () -> Unit = {},
 ) {
     val selectedWorks = remember(works, selectedDate) { monthViewWorksForDate(works, selectedDate) }
     val animationsEnabled = rememberSystemAnimationsEnabled()
-    AnimatedContent(
-        targetState = selectedWorks.isEmpty(),
+    Column(
         modifier = modifier
             .fillMaxSize()
             .clipToBounds()
@@ -55,6 +56,25 @@ internal fun HomeDailyWorkList(
                         .clearAndSetSemantics { hideFromAccessibility() }
                 } else Modifier,
             ),
+    ) {
+        header()
+        DailyWorkContent(selectedWorks, projects, linkedPlannorProjectNames, sharedWorkIndicators, onEditWork, onAddWork, animationsEnabled)
+    }
+}
+
+@Composable
+private fun DailyWorkContent(
+    selectedWorks: List<StoredWork>,
+    projects: List<StoredProject>,
+    linkedPlannorProjectNames: Map<Int, String>,
+    sharedWorkIndicators: Map<Int, SharedWorkSyncIndicator>,
+    onEditWork: (StoredWork) -> Unit,
+    onAddWork: () -> Unit,
+    animationsEnabled: Boolean,
+) {
+    AnimatedContent(
+        targetState = selectedWorks.isEmpty(),
+        modifier = Modifier.fillMaxSize(),
         label = "homeWorkListEmptyTransition",
         transitionSpec = {
             if (!animationsEnabled) {

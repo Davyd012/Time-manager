@@ -25,6 +25,8 @@ import no.timnor.app.shared.data.persistence.StoredProject
 import no.timnor.app.shared.features.shared_hours.domain.PlannorTaskOption
 import no.timnor.app.core.repository.SharedWorkSyncIndicator
 import no.timnor.app.shared.features.shared_hours.presentation.SharedWorkSyncLabel
+import no.timnor.app.shared.domain.work.WeeklyWorkSchedule
+import no.timnor.app.shared.domain.work.plannedWorkDays
 import no.timnor.app.shared.domain.work.formatWorkDateInput
 import no.timnor.app.shared.features.root.presentation.newProject.components.ProjectSelector
 import no.timnor.app.shared.generated.resources.Res
@@ -94,6 +96,14 @@ internal fun WorkEntrySection(
         periodRangeState.selectedStartDateMillis,
         periodRangeState.selectedEndDateMillis,
     )
+    val selectedProject = projects.firstOrNull { it.id == selectedProjectId }
+    val plannedDays = remember(periodRegistration, periodDates, selectedProject) {
+        if (periodRegistration && selectedProject != null) {
+            plannedWorkDays(periodDates, selectedProject.weeklySchedule ?: WeeklyWorkSchedule.Default)
+        } else {
+            emptyList()
+        }
+    }
     val dateHeader = PeriodHeader(periodRegistration, date, periodDates)
 
     Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.timnorSpacing.small)) {
@@ -146,7 +156,8 @@ internal fun WorkEntrySection(
             isEditing = isEditing,
             periodRegistration = periodRegistration,
             periodDates = periodDates,
-            projectsExist = projects.isNotEmpty(),
+            hasSelectedProject = selectedProject != null,
+            hasScheduledDays = plannedDays.isNotEmpty(),
             canSave = canSave,
             onSave = onSave,
             onDelete = onDelete,
@@ -215,15 +226,7 @@ private fun PeriodHeader(
 @Composable
 private fun localizedWorkDateHeader(isoDate: String): String {
     val date = runCatching { LocalDate.parse(isoDate) }.getOrNull() ?: return isoDate
-    val weekdayResource = when (date.dayOfWeek.ordinal) {
-        0 -> Res.string.home_weekday_monday
-        1 -> Res.string.home_weekday_tuesday
-        2 -> Res.string.home_weekday_wednesday
-        3 -> Res.string.home_weekday_thursday
-        4 -> Res.string.home_weekday_friday
-        5 -> Res.string.home_weekday_saturday
-        else -> Res.string.home_weekday_sunday
-    }
+    val weekdayResource = fullWeekdayResource(date.dayOfWeek.ordinal)
     val monthResource = when (date.month) {
         Month.JANUARY -> Res.string.calendar_month_january
         Month.FEBRUARY -> Res.string.calendar_month_february
@@ -244,4 +247,14 @@ private fun localizedWorkDateHeader(isoDate: String): String {
         date.day.toString().padStart(2, '0'),
         stringResource(monthResource),
     )
+}
+
+internal fun fullWeekdayResource(ordinal: Int) = when (ordinal) {
+    0 -> Res.string.home_weekday_monday
+    1 -> Res.string.home_weekday_tuesday
+    2 -> Res.string.home_weekday_wednesday
+    3 -> Res.string.home_weekday_thursday
+    4 -> Res.string.home_weekday_friday
+    5 -> Res.string.home_weekday_saturday
+    else -> Res.string.home_weekday_sunday
 }

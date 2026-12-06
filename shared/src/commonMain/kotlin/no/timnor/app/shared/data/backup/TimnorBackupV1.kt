@@ -13,6 +13,7 @@ import kotlin.time.Instant
 import no.timnor.app.shared.data.persistence.StoredProject
 import no.timnor.app.shared.domain.project.MAX_HOURLY_RATE_ORE
 import no.timnor.app.shared.data.persistence.StoredWork
+import no.timnor.app.shared.domain.work.WeeklyWorkSchedule
 
 const val TIMNOR_BACKUP_FORMAT = "org.examples.time_manager.backup"
 const val TIMNOR_BACKUP_VERSION = 1
@@ -35,6 +36,7 @@ data class TimnorBackupProject(
     val name: String,
     val hourlyRateOre: Int? = null,
     val weekendHourlyRateOre: Int? = null,
+    val weeklySchedule: WeeklyWorkSchedule? = null,
 )
 
 @Serializable
@@ -98,6 +100,7 @@ fun validateTimnorBackupV1(value: TimnorBackupV1) {
     require(value.format == TIMNOR_BACKUP_FORMAT && value.version == TIMNOR_BACKUP_VERSION)
     require(value.projects.size <= MAX_RECORDS_PER_TABLE && value.works.size <= MAX_RECORDS_PER_TABLE)
     require(value.projects.map(TimnorBackupProject::id).toSet().size == value.projects.size)
+    require(value.projects.all { it.weeklySchedule == null })
     require(value.projects.all { it.hourlyRateOre == null || it.hourlyRateOre in 0..MAX_HOURLY_RATE_ORE })
     require(value.projects.all { it.weekendHourlyRateOre == null || it.weekendHourlyRateOre in 0..MAX_HOURLY_RATE_ORE })
     require(value.works.map(TimnorBackupWork::id).toSet().size == value.works.size)

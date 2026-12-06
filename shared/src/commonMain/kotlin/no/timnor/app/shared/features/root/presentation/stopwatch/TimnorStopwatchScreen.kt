@@ -87,6 +87,7 @@ fun TimnorStopwatchScreen(
             onProjectDescriptionChange = viewModel::updateProjectDescription,
             onProjectHourlyRateChange = viewModel::updateProjectHourlyRate,
             onProjectWeekendRateChange = viewModel::updateProjectWeekendRate,
+            onRegularHoursChange = viewModel::updateRegularHours,
             onSaveProject = viewModel::saveProjectAndSelect,
             onDismiss = {
                 showProjectEditor = false

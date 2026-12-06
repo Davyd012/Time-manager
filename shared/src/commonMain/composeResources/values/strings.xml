@@ -291,4 +291,12 @@
     <string name="project_weekend_rate_days">Valgfritt · lørdag og søndag</string>
     <string name="project_weekend_rate_help">Erstatter vanlig timesats i helgen.</string>
     <string name="project_rate_changes_help">Registreringer uten lagret sats bruker prosjektets gjeldende sats.</string>
+    <string name="project_regular_hours">Vanlig arbeidstid</string>
+    <string name="project_regular_hours_hide">Skjul vanlig arbeidstid</string>
+    <string name="project_regular_start">Start %1$s</string>
+    <string name="project_regular_duration">%1$d t %2$d min</string>
+    <string name="work_period_no_regular_days">Prosjektet har ingen arbeidsdager i denne perioden.</string>
+    <string name="work_copy_yesterday">Kopier timene fra i går</string>
+    <string name="work_copy_from_day">Kopier denne dagens timer til i dag</string>
+    <string name="work_copy_success">Timene er kopiert til i dag.</string>
 </resources>

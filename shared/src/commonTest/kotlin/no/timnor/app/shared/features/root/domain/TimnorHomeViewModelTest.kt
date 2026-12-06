@@ -10,15 +10,21 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.datetime.toInstant
 import no.timnor.app.shared.data.persistence.StoredProject
 import no.timnor.app.shared.data.persistence.StoredWork
 import no.timnor.app.shared.data.persistence.TimnorPersistence
 import no.timnor.app.shared.data.persistence.TimnorDataSnapshot
 import no.timnor.app.shared.domain.time.utcEpochSecondsFromLocalDateTime
+import no.timnor.app.shared.domain.time.utcLocalDateTimeFromEpochSeconds
+import no.timnor.app.shared.domain.work.RegularWorkHours
+import no.timnor.app.shared.domain.work.WeeklyWorkSchedule
+import no.timnor.app.shared.domain.work.workDayCopies
 import no.timnor.app.shared.domain.project.workPayOre
 import no.timnor.app.shared.platform.stopwatch.StopwatchPlatform
 import no.timnor.app.shared.platform.stopwatch.StopwatchSnapshot
@@ -568,6 +574,105 @@ class TimnorHomeViewModelTest {
     }
 
     @Test
+    fun periodRegistrationUsesTheSelectedProjectsWeekendSchedule() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val persistence = FakeTimnorPersistence()
+            val weekend = StoredProject("", "Weekend", 2, hourlyRateOre = 18_000, weekendHourlyRateOre = 23_000)
+            persistence.upsertProject(StoredProject("", "Weekdays", 1))
+            persistence.upsertProject(weekend)
+            val viewModel = TimnorHomeViewModel(persistence, FakeStopwatch())
+            runCurrent()
+            viewModel.editProject(weekend)
+            for (day in 1..5) viewModel.updateRegularHours(day, null)
+            viewModel.updateRegularHours(6, RegularWorkHours(9 * 60 + 15, 375))
+            viewModel.saveProject()
+            runCurrent()
+            viewModel.selectWorkProject(2)
+
+            val saturday = LocalDate(2027, 1, 2)
+            val dates = listOf(LocalDate(2026, 12, 31), LocalDate(2027, 1, 1), saturday)
+            viewModel.submitManualWorkPeriod(dates)
+            viewModel.submitManualWorkPeriod(dates)
+            runCurrent()
+            val work = persistence.works.value.single()
+            assertEquals(2, work.project)
+            assertEquals(LocalDateTime(saturday, LocalTime(9, 15)), utcLocalDateTimeFromEpochSeconds(work.dateEpochSeconds))
+            assertEquals(375 * 60, work.time)
+            assertEquals(23_000, work.appliedHourlyRateOre)
+
+            val savedProject = persistence.snapshotAll().projects.single { it.id == 2 }
+            viewModel.editProject(savedProject)
+            viewModel.updateRegularHours(6, null)
+            viewModel.saveProject()
+            runCurrent()
+            assertEquals(WeeklyWorkSchedule(emptyMap()), persistence.snapshotAll().projects.single { it.id == 2 }.weeklySchedule)
+            viewModel.submitManualWorkPeriod(listOf(saturday))
+            runCurrent()
+            assertEquals(TimnorHomeError.INVALID_WORK, viewModel.state.value.error)
+            assertEquals(listOf(work), persistence.works.value)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun copiesYesterdayOrOpenedDayWithDestinationRateAndRetriesAfterFailure() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val persistence = FakeTimnorPersistence()
+            val today = LocalDate(2027, 1, 2)
+            val yesterday = LocalDate(2027, 1, 1)
+            val openedDay = LocalDate(2026, 12, 31)
+            val clock = object : Clock {
+                override fun now(): Instant = LocalDateTime(today, LocalTime(12, 0)).toInstant(TimeZone.currentSystemDefault())
+            }
+            val project = StoredProject("", "Project", 1, hourlyRateOre = 18_000, weekendHourlyRateOre = 24_000)
+            persistence.upsertProject(project)
+            persistence.upsertProject(StoredProject("", "Other", 2))
+            val source = StoredWork(
+                "Note", utcEpochSecondsFromLocalDateTime(LocalDateTime(openedDay, LocalTime(9, 30))),
+                project = 1, task = 20, time = 5400, id = 1, appliedHourlyRateOre = 18_000, enteredEndMinute = 660,
+            )
+            persistence.upsertWork(source)
+            persistence.upsertWork(source.copy(
+                id = 2,
+                dateEpochSeconds = utcEpochSecondsFromLocalDateTime(LocalDateTime(yesterday, LocalTime(8, 0))),
+            ))
+            val viewModel = TimnorHomeViewModel(persistence, FakeStopwatch(), today, clock = clock)
+            runCurrent()
+            assertEquals(yesterday, viewModel.state.value.copyHoursSource)
+            viewModel.selectCalendarDate(openedDay)
+            viewModel.setCalendarProjectSelection(setOf(2))
+            assertEquals(openedDay, viewModel.state.value.copyHoursSource)
+
+            persistence.failWorkWrites = true
+            viewModel.copyHoursToToday()
+            runCurrent()
+            assertEquals(CopyHoursFeedback.STORAGE_ERROR, viewModel.state.value.copyHoursFeedback)
+            assertEquals(2, persistence.works.value.size)
+
+            persistence.failWorkWrites = false
+            viewModel.copyHoursToToday()
+            viewModel.copyHoursToToday()
+            runCurrent()
+            val copied = persistence.works.value.last()
+            assertEquals(3, persistence.works.value.size)
+            assertEquals(source.copy(
+                id = copied.id,
+                dateEpochSeconds = utcEpochSecondsFromLocalDateTime(LocalDateTime(today, LocalTime(9, 30))),
+                appliedHourlyRateOre = 24_000,
+            ), copied)
+            assertEquals(openedDay, viewModel.state.value.selectedCalendarDate)
+            assertEquals(CopyHoursFeedback.COPIED, viewModel.state.value.copyHoursFeedback)
+            assertEquals(null, viewModel.state.value.copyHoursSource)
+            assertEquals(0, persistence.copyWorkDay(yesterday, today))
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
     fun singleWeekdayPeriodCanBeSubmitted() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
@@ -896,6 +1001,12 @@ private class FakeTimnorPersistence : TimnorPersistence {
             current.filterNot { it.id == id } + work.copy(id = id)
         }
         this.works.value = updated
+    }
+
+    override suspend fun copyWorkDay(source: LocalDate, destination: LocalDate): Int {
+        val copies = workDayCopies(source, destination, projects.value, works.value)
+        if (copies.isNotEmpty()) upsertWorks(copies)
+        return copies.size
     }
 
     override suspend fun deleteWork(work: StoredWork) {

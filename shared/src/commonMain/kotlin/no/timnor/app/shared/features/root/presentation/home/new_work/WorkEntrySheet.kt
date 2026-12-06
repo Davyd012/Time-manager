@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
+import no.timnor.app.shared.domain.work.RegularWorkHours
 import no.timnor.app.shared.domain.work.manualWorkDurationSeconds
 import no.timnor.app.shared.features.root.domain.TimnorHomeUiState
 import no.timnor.app.shared.features.root.domain.TimnorHomeError
@@ -58,6 +59,7 @@ internal fun WorkEntrySheet(
     onProjectDescriptionChange: (String) -> Unit,
     onProjectHourlyRateChange: (String?) -> Unit,
     onProjectWeekendRateChange: (String?) -> Unit,
+    onRegularHoursChange: (Int, RegularWorkHours?) -> Unit,
     onSaveProject: ((Boolean) -> Unit) -> Unit,
     onCancelProject: () -> Unit,
     onSelectPlannorTask: (Int?) -> Unit,
@@ -169,6 +171,7 @@ internal fun WorkEntrySheet(
             onProjectDescriptionChange = onProjectDescriptionChange,
             onProjectHourlyRateChange = onProjectHourlyRateChange,
             onProjectWeekendRateChange = onProjectWeekendRateChange,
+            onRegularHoursChange = onRegularHoursChange,
             onSaveProject = onSaveProject,
             onDismiss = { showProjectEditor = false; onCancelProject() },
         )

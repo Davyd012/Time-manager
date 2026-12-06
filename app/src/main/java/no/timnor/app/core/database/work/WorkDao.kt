@@ -14,6 +14,12 @@ interface WorkDao {
     @Query("SELECT * FROM work ORDER BY id")
     suspend fun getAll(): List<Work>
 
+    @Query("SELECT * FROM work WHERE date >= :start AND date < :endExclusive ORDER BY id")
+    suspend fun getWorksInDay(start: Long, endExclusive: Long): List<Work>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM work WHERE date >= :start AND date < :endExclusive)")
+    suspend fun hasWorkInDay(start: Long, endExclusive: Long): Boolean
+
     @Query("DELETE FROM work")
     suspend fun deleteAll()
 

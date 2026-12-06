@@ -32,6 +32,8 @@ import kotlinx.datetime.toLocalDateTime
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.minus
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
@@ -41,6 +43,7 @@ import no.timnor.app.shared.data.persistence.StoredWork
 import no.timnor.app.shared.data.persistence.TimnorDataSnapshot
 import no.timnor.app.shared.data.persistence.TimnorPersistence
 import no.timnor.app.shared.domain.time.utcEpochSecondsFromLocalDateTime
+import no.timnor.app.shared.domain.work.workDayCopies
 import no.timnor.app.shared.features.root.domain.TimnorHomeViewModel
 import no.timnor.app.shared.features.root.presentation.home.TimnorHomeScreen
 import no.timnor.app.shared.ui.theme.TimnorTheme
@@ -52,6 +55,25 @@ import org.junit.Test
 class SharedWorkEntryTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun copyActionFollowsTheSelectedDayAndDisappearsAfterSaving() {
+        val today = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
+        val yesterday = today.minus(1, DateTimeUnit.DAY)
+        val viewModel = TimnorHomeViewModel(WorkPersistence(yesterday), IdleStopwatch(), today)
+        composeRule.setContent {
+            val state by viewModel.state.collectAsState()
+            TimnorTheme(darkTheme = false) {
+                TimnorHomeScreen(state = state, viewModel = viewModel, homeReselectionCount = 0, onMonthView = {})
+            }
+        }
+        composeRule.waitUntil(5_000) { viewModel.state.value.copyHoursSource == yesterday }
+        composeRule.onNodeWithText("Kopier timene fra i går").assertIsDisplayed()
+        composeRule.runOnIdle { viewModel.selectCalendarDate(yesterday) }
+        composeRule.onNodeWithText("Kopier denne dagens timer til i dag").performClick()
+        composeRule.waitUntil(5_000) { viewModel.state.value.works.size == 2 }
+        composeRule.onNodeWithText("Kopier denne dagens timer til i dag").assertDoesNotExist()
+    }
 
     @Test
     fun sharedWorkDeletionRequiresConfirmation() {
@@ -452,6 +474,13 @@ private class WorkPersistence(
     override suspend fun deleteProject(project: StoredProject) = Unit
     override suspend fun upsertWork(work: StoredWork) { works.value = works.value.map { if (it.id == work.id) work else it } }
     override suspend fun upsertWorks(works: List<StoredWork>) = Unit
+    override suspend fun copyWorkDay(source: LocalDate, destination: LocalDate): Int {
+        val copies = workDayCopies(source, destination, projects, works.value)
+        val lastId = works.value.maxOfOrNull(StoredWork::id) ?: 0
+        works.value += copies.mapIndexed { index, work -> work.copy(id = lastId + index + 1) }
+        return copies.size
+    }
+
     override suspend fun deleteWork(work: StoredWork) {
         if (failDelete) error("Delete failed")
         works.value = works.value.filterNot { it.id == work.id }

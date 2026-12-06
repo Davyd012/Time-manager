@@ -1,10 +1,12 @@
 package no.timnor.app.shared.data.persistence
 
+import kotlinx.datetime.LocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 import no.timnor.app.core.repository.SharedWorkSyncIndicator
+import no.timnor.app.shared.domain.work.WeeklyWorkSchedule
 
 /** Persistence-facing project row. IDs and fields match the existing Room table. */
 @Serializable
@@ -14,6 +16,7 @@ data class StoredProject(
     val id: Int,
     val hourlyRateOre: Int? = null,
     val weekendHourlyRateOre: Int? = null,
+    val weeklySchedule: WeeklyWorkSchedule? = null,
 )
 
 /** Work date is stored as UTC epoch seconds, matching the existing Room converter. */
@@ -95,6 +98,9 @@ interface TimnorPersistence {
 
     /** Inserts or updates a related set of work entries as one atomic storage mutation. */
     suspend fun upsertWorks(works: List<StoredWork>)
+
+    /** Copies eligible source entries atomically if the destination has no entries. */
+    suspend fun copyWorkDay(source: LocalDate, destination: LocalDate): Int
 
     suspend fun deleteWork(work: StoredWork)
 

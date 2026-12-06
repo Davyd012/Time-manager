@@ -8,6 +8,8 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import no.timnor.app.shared.data.persistence.SharedHoursBackupRecord
 import no.timnor.app.shared.data.persistence.StoredProject
+import no.timnor.app.shared.domain.work.RegularWorkHours
+import no.timnor.app.shared.domain.work.WeeklyWorkSchedule
 import no.timnor.app.shared.data.persistence.StoredWork
 import no.timnor.app.shared.features.shared_hours.domain.SharedTimeOperation
 import no.timnor.app.shared.features.shared_hours.domain.SharedTimeOutcome
@@ -15,6 +17,23 @@ import no.timnor.app.shared.features.shared_hours.domain.SharedTimeOutboxItem
 import no.timnor.app.shared.features.shared_hours.domain.PlannorProjectSelection
 
 class TimnorBackupV2Test {
+    @Test
+    fun projectsWithCustomSchedulesRoundTripInVersionThree() {
+        val custom = WeeklyWorkSchedule(mapOf(7 to RegularWorkHours(560, 185)))
+        val projects = listOf(
+            StoredProject("", "Default", 1),
+            StoredProject("", "Weekend", 2, weeklySchedule = custom),
+            StoredProject("", "All days off", 3, weeklySchedule = WeeklyWorkSchedule(emptyMap())),
+        )
+        val backup = decodeTimnorBackup(encodeTimnorBackup(projects, emptyList(), emptyList()))
+        assertEquals(TIMNOR_BACKUP_V3_VERSION, backup.version)
+        assertEquals(projects, backup.toStoredProjects())
+
+        val old = decodeTimnorBackup(encodeTimnorBackup(projects.take(1), emptyList(), emptyList()))
+        assertEquals(TIMNOR_BACKUP_V2_VERSION, old.version)
+        assertEquals(projects.take(1), old.toStoredProjects())
+    }
+
     @Test
     fun v2RoundTripPreservesAccountScopedMappingsAndUnknownRetryPayloadWithoutCredentials() {
         val command = SharedTimeOutboxItem(

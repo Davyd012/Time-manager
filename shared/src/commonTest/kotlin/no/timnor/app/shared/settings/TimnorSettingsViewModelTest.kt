@@ -255,6 +255,9 @@ private class SettingsTestPersistence : TimnorPersistence {
         this.works.value = updated
     }
 
+    override suspend fun copyWorkDay(source: kotlinx.datetime.LocalDate, destination: kotlinx.datetime.LocalDate): Int =
+        error("Copy is not supported by this fixture")
+
     override suspend fun deleteWork(work: StoredWork) {
         works.value = works.value.filterNot { it.id == work.id }
     }

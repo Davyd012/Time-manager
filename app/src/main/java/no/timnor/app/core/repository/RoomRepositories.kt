@@ -72,9 +72,9 @@ private fun Work.toStored() = StoredWork(
     enteredEndMinute = enteredEndMinute,
 )
 
-private fun StoredProject.toProject() = Project(description, name, id, hourlyRateOre, weekendHourlyRateOre)
+private fun StoredProject.toProject() = Project(description, name, id, hourlyRateOre, weekendHourlyRateOre, weeklySchedule)
 
-private fun Project.toStored() = StoredProject(description, name, id, hourlyRateOre, weekendHourlyRateOre)
+private fun Project.toStored() = StoredProject(description, name, id, hourlyRateOre, weekendHourlyRateOre, weeklySchedule)
 
 class PoiSpreadsheetExporter(private val context: Context) : SpreadsheetExporter {
     override suspend fun export(uri: String, days: List<no.timnor.app.core.dates.models.DayModel>) {

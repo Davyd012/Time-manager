@@ -163,4 +163,19 @@
     <string name="project_weekend_rate_days">Optional · Saturday and Sunday</string>
     <string name="project_weekend_rate_help">Replaces the standard hourly rate on weekends.</string>
     <string name="project_rate_changes_help">Entries without a saved rate use the project’s current rate.</string>
+    <string name="home_weekday_monday">Monday</string>
+    <string name="home_weekday_tuesday">Tuesday</string>
+    <string name="home_weekday_wednesday">Wednesday</string>
+    <string name="home_weekday_thursday">Thursday</string>
+    <string name="home_weekday_friday">Friday</string>
+    <string name="home_weekday_saturday">Saturday</string>
+    <string name="home_weekday_sunday">Sunday</string>
+    <string name="project_regular_hours">Regular hours</string>
+    <string name="project_regular_hours_hide">Hide regular hours</string>
+    <string name="project_regular_start">Start %1$s</string>
+    <string name="project_regular_duration">%1$d h %2$d min</string>
+    <string name="work_period_no_regular_days">This project has no scheduled workdays in this period.</string>
+    <string name="work_copy_yesterday">Copy yesterday’s hours</string>
+    <string name="work_copy_from_day">Copy this day’s hours to Today</string>
+    <string name="work_copy_success">Hours copied to Today.</string>
 </resources>

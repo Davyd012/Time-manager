@@ -29,6 +29,7 @@ import no.timnor.app.shared.features.month_view.presentation.components.MonthVie
 import no.timnor.app.shared.features.month_view.presentation.components.MonthViewTimeline
 import no.timnor.app.shared.features.root.domain.TimnorHomeUiState
 import no.timnor.app.shared.features.root.domain.TimnorHomeViewModel
+import no.timnor.app.shared.features.root.presentation.home.components.CopyHoursSuggestion
 import no.timnor.app.shared.features.root.presentation.home.new_work.WorkEntrySheet
 import no.timnor.app.shared.features.month_view.presentation.components.monthViewWorksForDate
 import no.timnor.app.shared.ui.theme.timnorSpacing
@@ -97,6 +98,7 @@ fun TimnorMonthViewScreen(
                 modifier = Modifier.align(Alignment.CenterHorizontally)
                     .padding(horizontal = MaterialTheme.timnorSpacing.medium),
             )
+            CopyHoursSuggestion(state, viewModel)
             if (selectedWorks.isEmpty()) {
                 MonthViewEmptyState(
                     onAddWork = {
@@ -133,6 +135,7 @@ fun TimnorMonthViewScreen(
             onProjectDescriptionChange = viewModel::updateProjectDescription,
             onProjectHourlyRateChange = viewModel::updateProjectHourlyRate,
             onProjectWeekendRateChange = viewModel::updateProjectWeekendRate,
+            onRegularHoursChange = viewModel::updateRegularHours,
             onSaveProject = viewModel::saveProjectForWork,
             onCancelProject = viewModel::cancelProjectEdit,
             onSelectPlannorTask = viewModel::selectPlannorTask,

@@ -31,7 +31,9 @@ import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import no.timnor.app.shared.data.backup.decodeTimnorBackup
-import no.timnor.app.shared.data.backup.encodeTimnorBackupV2
+import kotlinx.datetime.LocalDate
+import no.timnor.app.shared.data.backup.encodeTimnorBackup
+import no.timnor.app.shared.domain.work.workDayCopies
 import no.timnor.app.shared.data.backup.toStoredProjects
 import no.timnor.app.shared.data.backup.toStoredWorks
 import no.timnor.app.shared.data.export.createTimnorXlsx
@@ -151,6 +153,16 @@ class IosJsonTimnorPersistence : TimnorPersistence, SharedHoursRecordStorage {
     }
 
     override suspend fun upsertWorks(works: List<StoredWork>) = mutex.withLock {
+        saveWorksLocked(works)
+    }
+
+    override suspend fun copyWorkDay(source: LocalDate, destination: LocalDate): Int = mutex.withLock {
+        val copies = workDayCopies(source, destination, projects.value, works.value)
+        if (copies.isNotEmpty()) saveWorksLocked(copies)
+        copies.size
+    }
+
+    private fun saveWorksLocked(works: List<StoredWork>) {
         var nextId = this.works.value.maxOfOrNull(StoredWork::id) ?: 0
         var records = sharedHoursRecords.value
         val updated = works.fold(this.works.value) { current, work ->
@@ -287,7 +299,7 @@ class IosJsonTimnorPersistence : TimnorPersistence, SharedHoursRecordStorage {
     suspend fun exportBackupV1(): String = mutex.withLock {
         val records = sharedHoursRecords.value.filter { it.type in IOS_BACKUP_RECORD_TYPES }
             .map { SharedHoursBackupRecord(it.accountId, it.type, it.key, it.payloadJson) }
-        encodeTimnorBackupV2(projects.value, works.value, records)
+        encodeTimnorBackup(projects.value, works.value, records)
     }
 
     fun snapshotWorks(): List<StoredWork> = works.value.toList()
