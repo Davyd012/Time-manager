@@ -108,6 +108,7 @@ internal fun WorkEntryManualFields(
     if (showEndTimePicker) {
         val initial = endTime ?: runCatching { LocalTime.parse(startTime) }.getOrElse { LocalTime(0, 0) }
         WorkTimePickerDialog(
+            title = stringResource(Res.string.work_end_time_hint),
             initialHour = initial.hour,
             initialMinute = initial.minute,
             onDismiss = { showEndTimePicker = false },

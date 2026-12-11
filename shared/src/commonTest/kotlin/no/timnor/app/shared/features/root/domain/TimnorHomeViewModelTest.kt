@@ -617,11 +617,42 @@ class TimnorHomeViewModelTest {
     }
 
     @Test
-    fun copiesYesterdayOrOpenedDayWithDestinationRateAndRetriesAfterFailure() = runTest {
+    fun projectEditorRestoresSevenIndependentDaysAndBothRates() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val persistence = FakeTimnorPersistence()
+            val project = StoredProject("", "Project", 1)
+            persistence.upsertProject(project)
+            val editor = TimnorHomeViewModel(persistence, FakeStopwatch())
+            runCurrent()
+            editor.editProject(project)
+            val expected = (1..7).associateWith { day ->
+                RegularWorkHours(startMinute = day * 60 + day, durationMinutes = day * 90 + day)
+            }
+            expected.forEach { (day, hours) -> editor.updateRegularHours(day, hours) }
+            editor.updateProjectHourlyRate("235.50")
+            editor.updateProjectWeekendRate("250.75")
+            editor.saveProject()
+            runCurrent()
+
+            val saved = persistence.snapshotAll().projects.single()
+            assertEquals(WeeklyWorkSchedule(expected), saved.weeklySchedule)
+            editor.editProject(saved)
+            assertEquals(WeeklyWorkSchedule(expected), editor.state.value.projectWeeklySchedule)
+            assertEquals("235.50", editor.state.value.projectHourlyRate)
+            assertEquals("250.75", editor.state.value.projectWeekendRate)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun copiesSelectedPastDayWithDestinationRateAndRetriesAfterFailure() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
             val persistence = FakeTimnorPersistence()
             val today = LocalDate(2027, 1, 2)
+            val tomorrow = LocalDate(2027, 1, 3)
             val yesterday = LocalDate(2027, 1, 1)
             val openedDay = LocalDate(2026, 12, 31)
             val clock = object : Clock {
@@ -641,9 +672,32 @@ class TimnorHomeViewModelTest {
             ))
             val viewModel = TimnorHomeViewModel(persistence, FakeStopwatch(), today, clock = clock)
             runCurrent()
+            assertEquals(null, viewModel.state.value.copyHoursSource)
+            val futureWork = source.copy(
+                id = 3,
+                dateEpochSeconds = utcEpochSecondsFromLocalDateTime(LocalDateTime(tomorrow, LocalTime(8, 0))),
+            )
+            persistence.upsertWork(futureWork)
+            runCurrent()
+            viewModel.selectCalendarDate(tomorrow)
+            assertEquals(null, viewModel.state.value.copyHoursSource)
+            persistence.deleteWork(futureWork)
+            viewModel.selectCalendarDate(LocalDate(2026, 12, 30))
+            assertEquals(null, viewModel.state.value.copyHoursSource)
+            viewModel.selectCalendarDate(yesterday)
             assertEquals(yesterday, viewModel.state.value.copyHoursSource)
             viewModel.selectCalendarDate(openedDay)
             viewModel.setCalendarProjectSelection(setOf(2))
+            assertEquals(openedDay, viewModel.state.value.copyHoursSource)
+
+            val registeredWork = futureWork.copy(
+                dateEpochSeconds = utcEpochSecondsFromLocalDateTime(LocalDateTime(today, LocalTime(8, 0))),
+            )
+            persistence.upsertWork(registeredWork)
+            runCurrent()
+            assertEquals(null, viewModel.state.value.copyHoursSource)
+            persistence.deleteWork(registeredWork)
+            runCurrent()
             assertEquals(openedDay, viewModel.state.value.copyHoursSource)
 
             persistence.failWorkWrites = true
@@ -654,6 +708,7 @@ class TimnorHomeViewModelTest {
 
             persistence.failWorkWrites = false
             viewModel.copyHoursToToday()
+            assertEquals(true, viewModel.state.value.copyHoursInProgress)
             viewModel.copyHoursToToday()
             runCurrent()
             val copied = persistence.works.value.last()
@@ -667,6 +722,10 @@ class TimnorHomeViewModelTest {
             assertEquals(CopyHoursFeedback.COPIED, viewModel.state.value.copyHoursFeedback)
             assertEquals(null, viewModel.state.value.copyHoursSource)
             assertEquals(0, persistence.copyWorkDay(yesterday, today))
+            persistence.deleteWork(copied)
+            runCurrent()
+            assertEquals(openedDay, viewModel.state.value.copyHoursSource)
+            assertEquals(null, viewModel.state.value.copyHoursFeedback)
         } finally {
             Dispatchers.resetMain()
         }

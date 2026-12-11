@@ -148,7 +148,6 @@
     <string name="project_description_optional">Description (optional)</string>
     <string name="project_save">Save</string>
     <string name="project_save_changes">Save changes</string>
-    <string name="project_payment_help">Can be changed later</string>
     <string name="stopwatch_start">Start</string>
     <string name="stopwatch_pause">Pause</string>
     <string name="stopwatch_resume">Resume</string>
@@ -160,9 +159,6 @@
     <string name="home_header_week">Week %1$d</string>
     <string name="project_custom_weekend_rate">Custom weekend rate</string>
     <string name="project_weekend_rate">Weekend rate</string>
-    <string name="project_weekend_rate_days">Optional · Saturday and Sunday</string>
-    <string name="project_weekend_rate_help">Replaces the standard hourly rate on weekends.</string>
-    <string name="project_rate_changes_help">Entries without a saved rate use the project’s current rate.</string>
     <string name="home_weekday_monday">Monday</string>
     <string name="home_weekday_tuesday">Tuesday</string>
     <string name="home_weekday_wednesday">Wednesday</string>
@@ -172,10 +168,12 @@
     <string name="home_weekday_sunday">Sunday</string>
     <string name="project_regular_hours">Regular hours</string>
     <string name="project_regular_hours_hide">Hide regular hours</string>
-    <string name="project_regular_start">Start %1$s</string>
+    <string name="project_regular_hours_show">Show regular hours</string>
+    <string name="project_regular_start_title">%1$s · Start time</string>
+    <string name="project_regular_duration_title">%1$s · Duration</string>
+    <string name="project_start_invalid">Enter a start time between 00:00 and 23:59.</string>
     <string name="project_regular_duration">%1$d h %2$d min</string>
     <string name="work_period_no_regular_days">This project has no scheduled workdays in this period.</string>
-    <string name="work_copy_yesterday">Copy yesterday’s hours</string>
-    <string name="work_copy_from_day">Copy this day’s hours to Today</string>
+    <string name="work_copy_to_today">Copy hours to today</string>
     <string name="work_copy_success">Hours copied to Today.</string>
 </resources>

@@ -14,8 +14,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.datetime.DateTimeUnit
-import kotlinx.datetime.minus
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -83,10 +81,11 @@ data class TimnorHomeUiState(
 ) {
     val copyHoursSource: LocalDate?
         get() {
-            val source = if (selectedCalendarDate == today) today.minus(1, DateTimeUnit.DAY) else selectedCalendarDate
-            if (works.any { it.startDate == today }) return null
+            if (selectedCalendarDate >= today || works.any { it.startDate == today }) return null
             val projectIds = projects.mapTo(mutableSetOf(), StoredProject::id)
-            return source.takeIf { works.any { it.time > 0 && it.project in projectIds && it.startDate == source } }
+            return selectedCalendarDate.takeIf { date ->
+                works.any { it.time > 0 && it.project in projectIds && it.startDate == date }
+            }
         }
 
     val sharedWorkIndicatorsByProject: Map<Int, SharedWorkSyncIndicator>
@@ -167,7 +166,11 @@ class TimnorHomeViewModel(
         }
         viewModelScope.launch {
             persistence.observeWorks(Long.MIN_VALUE, Long.MAX_VALUE).collect { works ->
-                mutableState.update { it.copy(works = works) }
+                mutableState.update { state ->
+                    val removedTodaysHours = state.copyHoursFeedback == CopyHoursFeedback.COPIED &&
+                        state.works.any { it.startDate == state.today } && works.none { it.startDate == state.today }
+                    state.copy(works = works, copyHoursFeedback = state.copyHoursFeedback.takeUnless { removedTodaysHours })
+                }
             }
         }
         viewModelScope.launch {
@@ -571,9 +574,9 @@ class TimnorHomeViewModel(
         val previousToday = mutableState.value.today
         refreshCopyDate()
         val current = mutableState.value
-        if (current.today != previousToday || current.copyHoursInProgress) return
+        if (current.today != previousToday || current.copyHoursInProgress || current.copyHoursFeedback == CopyHoursFeedback.COPIED) return
         val source = current.copyHoursSource ?: return
-        mutableState.update { it.copy(copyHoursInProgress = true, copyHoursFeedback = null) }
+        if (!mutableState.compareAndSet(current, current.copy(copyHoursInProgress = true, copyHoursFeedback = null))) return
         viewModelScope.launch {
             try {
                 val count = persistence.copyWorkDay(source, current.today)

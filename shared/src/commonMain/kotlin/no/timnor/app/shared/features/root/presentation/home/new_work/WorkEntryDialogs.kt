@@ -1,12 +1,10 @@
 package no.timnor.app.shared.features.root.presentation.home.new_work
 
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -18,9 +16,8 @@ import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 import no.timnor.app.shared.generated.resources.Res
-import no.timnor.app.shared.generated.resources.cancel
-import no.timnor.app.shared.generated.resources.done
 import no.timnor.app.shared.generated.resources.ok
+import no.timnor.app.shared.generated.resources.work_start_time_hint
 import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -72,6 +69,7 @@ internal fun WorkEntryDialogs(
     if (showTimePicker) {
         key(startTime) {
             WorkTimePickerDialog(
+                title = stringResource(Res.string.work_start_time_hint),
                 initialHour = startTime.substringBefore(":").toIntOrNull()?.coerceIn(0, 23) ?: 0,
                 initialMinute = startTime.substringAfter(":", "0").toIntOrNull()?.coerceIn(0, 59) ?: 0,
                 onDismiss = onDismissTimePicker,
@@ -82,32 +80,4 @@ internal fun WorkEntryDialogs(
             )
         }
     }
-
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun WorkTimePickerDialog(
-    initialHour: Int,
-    initialMinute: Int,
-    onDismiss: () -> Unit,
-    onConfirm: (hour: Int, minute: Int) -> Unit,
-) {
-    val pickerState = androidx.compose.material3.rememberTimePickerState(
-        initialHour = initialHour,
-        initialMinute = initialMinute,
-        is24Hour = true,
-    )
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(onClick = { onConfirm(pickerState.hour, pickerState.minute) }) {
-                Text(stringResource(Res.string.done))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) }
-        },
-        text = { TimePicker(state = pickerState) },
-    )
 }

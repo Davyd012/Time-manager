@@ -63,6 +63,8 @@ internal fun MonthViewTimeline(
     linkedPlannorProjectNames: Map<Int, String> = emptyMap(),
     sharedWorkIndicators: Map<Int, SharedWorkSyncIndicator> = emptyMap(),
     nestedScrollConnection: NestedScrollConnection? = null,
+    emptyContent: (@Composable (Modifier) -> Unit)? = null,
+    bottomContent: (@Composable () -> Unit)? = null,
     onSelectWork: (StoredWork) -> Unit,
 ) {
     val unknownProject = stringResource(Res.string.unknown_project)
@@ -74,35 +76,43 @@ internal fun MonthViewTimeline(
         contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
         shape = shape ?: MaterialTheme.shapes.large,
     ) {
-        LazyColumn(
-            modifier = (if (nestedScrollConnection == null) Modifier else Modifier.nestedScroll(nestedScrollConnection))
-                .fillMaxWidth().padding(
-                if (showProjectMarker) {
-                    MaterialTheme.timnorSpacing.small + MaterialTheme.timnorSpacing.extraSmall / 2
-                } else MaterialTheme.timnorSpacing.small,
-            ),
-            verticalArrangement = Arrangement.spacedBy(
-                if (showProjectMarker) {
-                    MaterialTheme.timnorSpacing.small - MaterialTheme.timnorSpacing.extraSmall / 2
-                } else MaterialTheme.timnorSpacing.small,
-            ),
-        ) {
-            groupedWorks.forEach { (hour, entries) ->
-                item(key = "hour-$hour") {
-                    MonthViewTimelineGroup(
-                        hour = hour,
-                        works = entries,
-                        projectName = { work -> projectsById[work.project]?.name ?: unknownProject },
-                        payForWork = { work -> workPayOre(work, projectsById[work.project]) },
-                        linkedPlannorProjectName = { work -> linkedPlannorProjectNames[work.project] },
-                        showDuration = showDuration,
-                        showProjectMarker = showProjectMarker,
-                        showEntryDetails = showEntryDetails,
-                        sharedWorkIndicators = sharedWorkIndicators,
-                        onSelectWork = onSelectWork,
-                    )
+        Column {
+            if (works.isEmpty() && emptyContent != null) {
+                emptyContent(Modifier.weight(1f))
+            } else {
+                LazyColumn(
+                    modifier = Modifier.weight(1f)
+                        .then(if (nestedScrollConnection == null) Modifier else Modifier.nestedScroll(nestedScrollConnection))
+                        .fillMaxWidth().padding(
+                            if (showProjectMarker) {
+                                MaterialTheme.timnorSpacing.small + MaterialTheme.timnorSpacing.extraSmall / 2
+                            } else MaterialTheme.timnorSpacing.small,
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(
+                        if (showProjectMarker) {
+                            MaterialTheme.timnorSpacing.small - MaterialTheme.timnorSpacing.extraSmall / 2
+                        } else MaterialTheme.timnorSpacing.small,
+                    ),
+                ) {
+                    groupedWorks.forEach { (hour, entries) ->
+                        item(key = "hour-$hour") {
+                            MonthViewTimelineGroup(
+                                hour = hour,
+                                works = entries,
+                                projectName = { work -> projectsById[work.project]?.name ?: unknownProject },
+                                payForWork = { work -> workPayOre(work, projectsById[work.project]) },
+                                linkedPlannorProjectName = { work -> linkedPlannorProjectNames[work.project] },
+                                showDuration = showDuration,
+                                showProjectMarker = showProjectMarker,
+                                showEntryDetails = showEntryDetails,
+                                sharedWorkIndicators = sharedWorkIndicators,
+                                onSelectWork = onSelectWork,
+                            )
+                        }
+                    }
                 }
             }
+            bottomContent?.invoke()
         }
     }
 }

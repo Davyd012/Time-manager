@@ -283,20 +283,18 @@
     <string name="calendar_estimated_pay">Beregnet månedsbetaling: %1$s kr</string>
     <string name="project_edit_title">Rediger prosjekt</string>
     <string name="project_description_optional">Beskrivelse (valgfritt)</string>
-    <string name="project_payment_help">Kan endres senere</string>
     <string name="home_header_date">%1$s %2$d. %3$s</string>
     <string name="home_header_week">Uke %1$d</string>
     <string name="project_custom_weekend_rate">Egen helgesats</string>
     <string name="project_weekend_rate">Helgesats</string>
-    <string name="project_weekend_rate_days">Valgfritt · lørdag og søndag</string>
-    <string name="project_weekend_rate_help">Erstatter vanlig timesats i helgen.</string>
-    <string name="project_rate_changes_help">Registreringer uten lagret sats bruker prosjektets gjeldende sats.</string>
     <string name="project_regular_hours">Vanlig arbeidstid</string>
     <string name="project_regular_hours_hide">Skjul vanlig arbeidstid</string>
-    <string name="project_regular_start">Start %1$s</string>
+    <string name="project_regular_hours_show">Vis vanlig arbeidstid</string>
+    <string name="project_regular_start_title">%1$s · Starttid</string>
+    <string name="project_regular_duration_title">%1$s · Varighet</string>
+    <string name="project_start_invalid">Angi en starttid mellom 00:00 og 23:59.</string>
     <string name="project_regular_duration">%1$d t %2$d min</string>
     <string name="work_period_no_regular_days">Prosjektet har ingen arbeidsdager i denne perioden.</string>
-    <string name="work_copy_yesterday">Kopier timene fra i går</string>
-    <string name="work_copy_from_day">Kopier denne dagens timer til i dag</string>
+    <string name="work_copy_to_today">Kopier timer til i dag</string>
     <string name="work_copy_success">Timene er kopiert til i dag.</string>
 </resources>

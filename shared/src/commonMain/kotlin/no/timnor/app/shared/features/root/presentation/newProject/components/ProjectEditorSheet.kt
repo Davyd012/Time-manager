@@ -12,8 +12,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,6 +59,10 @@ internal fun ProjectEditorSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         modifier = Modifier.testTag("project-editor"),
+        sheetState = rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        ),
         dragHandle = null,
         shape = MaterialTheme.shapes.extraLarge,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -72,15 +78,15 @@ internal fun ProjectEditorSheet(
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(
-                    start = MaterialTheme.timnorSpacing.large,
-                    end = MaterialTheme.timnorSpacing.large,
+                    start = MaterialTheme.timnorSpacing.medium,
+                    end = MaterialTheme.timnorSpacing.medium,
                     top = MaterialTheme.timnorSpacing.large,
                 ),
             )
             Column(
                 modifier = Modifier.weight(1f, fill = false)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = MaterialTheme.timnorSpacing.large),
+                    .padding(horizontal = MaterialTheme.timnorSpacing.medium),
                 verticalArrangement = Arrangement.spacedBy(MaterialTheme.timnorSpacing.medium),
             ) {
                 OutlinedTextField(
@@ -142,8 +148,8 @@ internal fun ProjectEditorSheet(
 private fun ProjectEditorActions(editing: Boolean, onSave: () -> Unit, onDismiss: () -> Unit) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(
-            start = MaterialTheme.timnorSpacing.large,
-            end = MaterialTheme.timnorSpacing.large,
+            start = MaterialTheme.timnorSpacing.medium,
+            end = MaterialTheme.timnorSpacing.medium,
             bottom = MaterialTheme.timnorSpacing.small,
         ),
     ) {

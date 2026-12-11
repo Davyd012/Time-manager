@@ -42,7 +42,7 @@ internal fun HomeDailyWorkList(
     isDraggingCalendar: Boolean,
     onEditWork: (StoredWork) -> Unit,
     onAddWork: () -> Unit,
-    header: @Composable () -> Unit = {},
+    bottomContent: (@Composable () -> Unit)? = null,
 ) {
     val selectedWorks = remember(works, selectedDate) { monthViewWorksForDate(works, selectedDate) }
     val animationsEnabled = rememberSystemAnimationsEnabled()
@@ -57,8 +57,16 @@ internal fun HomeDailyWorkList(
                 } else Modifier,
             ),
     ) {
-        header()
-        DailyWorkContent(selectedWorks, projects, linkedPlannorProjectNames, sharedWorkIndicators, onEditWork, onAddWork, animationsEnabled)
+        DailyWorkContent(
+            selectedWorks,
+            projects,
+            linkedPlannorProjectNames,
+            sharedWorkIndicators,
+            onEditWork,
+            onAddWork,
+            animationsEnabled,
+            bottomContent,
+        )
     }
 }
 
@@ -71,6 +79,7 @@ private fun DailyWorkContent(
     onEditWork: (StoredWork) -> Unit,
     onAddWork: () -> Unit,
     animationsEnabled: Boolean,
+    bottomContent: (@Composable () -> Unit)?,
 ) {
     AnimatedContent(
         targetState = selectedWorks.isEmpty(),
@@ -87,13 +96,9 @@ private fun DailyWorkContent(
             }
         },
     ) { empty ->
-        if (empty) {
-            MonthViewEmptyState(
-                onAddWork = onAddWork,
-                modifier = Modifier.fillMaxSize()
-                    .testTag("home-empty-work-drag-surface"),
-                loopAnimation = true,
-            )
+        val activeBottomContent = bottomContent.takeIf { empty == selectedWorks.isEmpty() }
+        if (empty && activeBottomContent == null) {
+            HomeEmptyWorkList(onAddWork)
         } else {
             MonthViewTimeline(
                 works = selectedWorks,
@@ -105,10 +110,23 @@ private fun DailyWorkContent(
                 showEntryDetails = true,
                 linkedPlannorProjectNames = linkedPlannorProjectNames,
                 sharedWorkIndicators = sharedWorkIndicators,
+                emptyContent = if (empty) {
+                    { HomeEmptyWorkList(onAddWork, it) }
+                } else null,
+                bottomContent = activeBottomContent,
                 onSelectWork = onEditWork,
             )
         }
     }
+}
+
+@Composable
+private fun HomeEmptyWorkList(onAddWork: () -> Unit, modifier: Modifier = Modifier) {
+    MonthViewEmptyState(
+        onAddWork = onAddWork,
+        modifier = modifier.fillMaxSize().testTag("home-empty-work-drag-surface"),
+        loopAnimation = true,
+    )
 }
 
 internal fun shouldBlockHomeWorkListInput(expansionProgress: Float): Boolean =

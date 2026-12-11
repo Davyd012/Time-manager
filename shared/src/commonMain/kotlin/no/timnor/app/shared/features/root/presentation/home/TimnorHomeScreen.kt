@@ -43,9 +43,11 @@ import no.timnor.app.shared.features.root.domain.TimnorHomeViewModel
 import no.timnor.app.shared.features.root.presentation.home.components.CalendarSection
 import no.timnor.app.shared.features.root.presentation.home.components.calendarExpansionTarget
 import no.timnor.app.shared.features.root.presentation.home.calendarExpansionTravel
-import no.timnor.app.shared.features.root.presentation.home.components.CopyHoursSuggestion
+import no.timnor.app.shared.features.root.presentation.home.components.CopyHoursEffects
+import no.timnor.app.shared.features.root.presentation.home.components.HomeCopyHoursAction
 import no.timnor.app.shared.features.root.presentation.home.components.HomeDailyWorkList
 import no.timnor.app.shared.features.root.presentation.home.components.HomeHeaderBar
+import no.timnor.app.shared.features.root.presentation.home.components.rememberCopyHoursVisible
 import no.timnor.app.shared.features.root.presentation.home.new_work.WorkEntrySheet
 import no.timnor.app.shared.features.settings.presentation.TimnorSettingsSection
 import no.timnor.app.shared.generated.resources.Res
@@ -78,6 +80,9 @@ fun TimnorHomeScreen(
 ) {
     val projects = state.projects
     val works = state.works
+    val showCopyHours = rememberCopyHoursVisible(state)
+    val copyHoursFeedback = state.copyHoursFeedback
+    CopyHoursEffects(copyHoursFeedback, viewModel)
     val visibleWorks = remember(works, projects, state.selectedCalendarProjectIds) {
         calendarVisibleWorks(works, projects, state.selectedCalendarProjectIds)
     }
@@ -249,7 +254,16 @@ fun TimnorHomeScreen(
                             collapsedHomeHeightPx = size.height
                         }
                     },
-                header = { CopyHoursSuggestion(state, viewModel) },
+                bottomContent = if (showCopyHours || copyHoursFeedback != null) {
+                    {
+                        HomeCopyHoursAction(
+                            showButton = showCopyHours,
+                            inProgress = state.copyHoursInProgress,
+                            feedback = copyHoursFeedback,
+                            onCopy = viewModel::copyHoursToToday,
+                        )
+                    }
+                } else null,
                 onEditWork = viewModel::editWork,
                 onAddWork = {
                     viewModel.beginManualWork()

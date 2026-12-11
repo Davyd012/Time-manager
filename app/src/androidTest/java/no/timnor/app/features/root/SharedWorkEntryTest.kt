@@ -48,6 +48,7 @@ import no.timnor.app.shared.features.root.domain.TimnorHomeViewModel
 import no.timnor.app.shared.features.root.presentation.home.TimnorHomeScreen
 import no.timnor.app.shared.ui.theme.TimnorTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
@@ -67,12 +68,22 @@ class SharedWorkEntryTest {
                 TimnorHomeScreen(state = state, viewModel = viewModel, homeReselectionCount = 0, onMonthView = {})
             }
         }
-        composeRule.waitUntil(5_000) { viewModel.state.value.copyHoursSource == yesterday }
-        composeRule.onNodeWithText("Kopier timene fra i går").assertIsDisplayed()
+        val copyButton = composeRule.onNodeWithTag("home-copy-hours")
+        composeRule.waitUntil(5_000) { viewModel.state.value.works.isNotEmpty() }
+        copyButton.assertDoesNotExist()
         composeRule.runOnIdle { viewModel.selectCalendarDate(yesterday) }
-        composeRule.onNodeWithText("Kopier denne dagens timer til i dag").performClick()
+        copyButton.assertIsDisplayed()
+        val buttonBounds = copyButton.fetchSemanticsNode().boundsInRoot
+        val entryBounds = composeRule.onNodeWithTag("work-entry-1").fetchSemanticsNode().boundsInRoot
+        val homeBounds = composeRule.onNodeWithTag("home-calendar-gesture-surface").fetchSemanticsNode().boundsInRoot
+        assertTrue(buttonBounds.top >= entryBounds.bottom)
+        assertTrue(buttonBounds.bottom > homeBounds.bottom - buttonBounds.height)
+        copyButton.performClick()
         composeRule.waitUntil(5_000) { viewModel.state.value.works.size == 2 }
-        composeRule.onNodeWithText("Kopier denne dagens timer til i dag").assertDoesNotExist()
+        copyButton.assertDoesNotExist()
+        composeRule.runOnIdle { viewModel.deleteWork(viewModel.state.value.works.single { it.id != 1 }) }
+        composeRule.waitUntil(5_000) { viewModel.state.value.works.size == 1 }
+        copyButton.assertIsDisplayed()
     }
 
     @Test
