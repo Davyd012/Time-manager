@@ -9,6 +9,7 @@ import no.timnor.app.shared.data.persistence.StoredWork
 /** Keeps one month/date grid composed while measured date cells morph. */
 @Composable
 internal fun CalendarMorphContent(
+    calendarSpacing: CalendarSpacing,
     month: LocalDate,
     selectedDate: LocalDate,
     selectedGridDate: LocalDate?,
@@ -26,6 +27,7 @@ internal fun CalendarMorphContent(
     onShareMonth: ((String, String) -> Unit)?,
 ) {
     CalendarMonthContent(
+        calendarSpacing = calendarSpacing,
         month = month,
         currentMonth = month,
         selectedDate = selectedGridDate,

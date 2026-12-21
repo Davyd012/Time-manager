@@ -4,8 +4,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.BorderStroke
@@ -31,7 +29,12 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import kotlinx.datetime.LocalDate
@@ -47,12 +50,8 @@ import no.timnor.app.shared.domain.calendar.monthGridDateRow
 import no.timnor.app.shared.domain.calendar.monthGridLayout
 import no.timnor.app.shared.domain.calendar.monthGridRow
 import no.timnor.app.shared.domain.calendar.weekDates
-import no.timnor.app.shared.domain.calendar.formatCalendarDayHours
-import no.timnor.app.shared.generated.resources.Res
-import no.timnor.app.shared.generated.resources.calendar_hour_abbreviation
 import no.timnor.app.shared.ui.theme.timnorSpacing
 import no.timnor.app.shared.platform.motion.rememberSystemAnimationsEnabled
-import org.jetbrains.compose.resources.stringResource
 
 private data class CalendarCellGeometry(
     val date: LocalDate,
@@ -72,8 +71,7 @@ internal fun CalendarMonthGrid(
     month: LocalDate,
     selectedDate: LocalDate,
     selectedGridDate: LocalDate?,
-    secondsByDate: Map<LocalDate, Int>,
-    weekSecondsByDate: Map<LocalDate, Int>,
+    metrics: CalendarGridMetrics,
     weekdays: List<String>,
     expansionProgress: Float,
     interactive: Boolean,
@@ -112,17 +110,11 @@ internal fun CalendarMonthGrid(
             )
         }
     }
-    val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
-    val collapsedCellHeight = MaterialTheme.timnorSpacing.extraLarge * 2 * fontScale
-    val expandedCellHeight = (MaterialTheme.timnorSpacing.extraLarge + MaterialTheme.timnorSpacing.large) * fontScale
-    val weekdayHeight = MaterialTheme.timnorSpacing.extraLarge * fontScale
-    val weekdayHeightPx = with(androidx.compose.ui.platform.LocalDensity.current) { weekdayHeight.roundToPx() }
-    val collapsedCellHeightPx = with(androidx.compose.ui.platform.LocalDensity.current) { collapsedCellHeight.roundToPx() }
-    val expandedCellHeightPx = with(androidx.compose.ui.platform.LocalDensity.current) { expandedCellHeight.roundToPx() }
-    val columnSpacingPx = with(androidx.compose.ui.platform.LocalDensity.current) {
-        MaterialTheme.timnorSpacing.extraSmall.roundToPx()
-    }
-    val rowSpacingPx = columnSpacingPx
+    val collapsedCellHeightPx = metrics.weekHeight
+    val expandedCellHeightPx = metrics.rowHeight
+    val weekdayHeightPx = metrics.headerHeight
+    val columnSpacingPx = metrics.gap
+    val rowSpacingPx = metrics.gap
     val selectedMonthRow = remember(selectedDate, year, monthNumber, rows) {
         monthGridRow(selectedDate, year, monthNumber) ?: rows + 1
     }
@@ -175,7 +167,7 @@ internal fun CalendarMonthGrid(
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            text = weekday.take(3),
+                            text = weekday.take(metrics.weekdayLength),
                             style = MaterialTheme.typography.labelMedium,
                             maxLines = 1,
                         )
@@ -191,11 +183,11 @@ internal fun CalendarMonthGrid(
                     }
                     MorphCalendarDateCell(
                         date = cell.date,
-                        weekday = weekdays[cell.column],
+                        weekday = weekdays[cell.column].take(metrics.weekdayLength),
                         weekdayAlpha = if (cell.selectedWeekDate) {
                             (1f - (p / 0.15f).coerceIn(0f, 1f))
                         } else 0f,
-                        seconds = if (!monthStyle) weekSecondsByDate[cell.date] ?: 0 else secondsByDate[cell.date] ?: 0,
+                        duration = metrics.durations[cell.date],
                         selected = if (!monthStyle) selectedDate == cell.date
                         else selectedGridDate == cell.date || (selectedGridDate == null && selectedDate == cell.date),
                         inMonth = cell.inMonth,
@@ -276,7 +268,7 @@ private fun MorphCalendarDateCell(
     date: LocalDate,
     weekday: String,
     weekdayAlpha: Float,
-    seconds: Int,
+    duration: CalendarDuration?,
     selected: Boolean,
     inMonth: Boolean,
     selectedWeekDate: Boolean,
@@ -303,33 +295,46 @@ private fun MorphCalendarDateCell(
         },
         contentColor = when {
             selected -> colors.onPrimaryContainer
+            monthStyle && !inMonth -> colors.onSurfaceVariant
             else -> colors.onSurface
         },
         border = if (isToday && !selected) BorderStroke(1.dp, colors.outline) else null,
     ) {
-        Box(Modifier.fillMaxSize().padding(horizontal = MaterialTheme.timnorSpacing.extraSmall), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(
-                    modifier = Modifier.fillMaxWidth().height(MaterialTheme.timnorSpacing.medium),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (weekdayAlpha > 0f) {
-                        Text(
-                            text = weekday.take(3),
-                            modifier = Modifier.alpha(weekdayAlpha),
-                            style = MaterialTheme.typography.labelSmall,
-                            maxLines = 1,
-                        )
-                    }
-                }
-                Text(date.day.toString(), style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                if (seconds > 0) {
+                if (weekdayAlpha > 0f) {
                     Text(
-                        "${formatCalendarDayHours(seconds.toLong())}${stringResource(Res.string.calendar_hour_abbreviation)}",
+                        text = weekday,
+                        modifier = Modifier.alpha(weekdayAlpha),
                         style = MaterialTheme.typography.labelSmall,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                     )
+                }
+                Text(
+                    text = date.day.toString(),
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    autoSize = TextAutoSize.StepBased(
+                        minFontSize = MaterialTheme.typography.labelSmall.fontSize,
+                        maxFontSize = MaterialTheme.typography.titleMedium.fontSize,
+                    ),
+                )
+                if (duration != null) {
+                    val label = if (monthStyle) duration.display else duration.weekDisplay
+                    if (label == null) {
+                        Box(
+                            Modifier.size(MaterialTheme.timnorSpacing.small)
+                                .background(LocalContentColor.current, CircleShape)
+                                .semantics { contentDescription = duration.full },
+                        )
+                    } else {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelSmall,
+                            textAlign = TextAlign.Center,
+                            softWrap = false,
+                        )
+                    }
                 }
             }
         }

@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -235,6 +236,43 @@ class SharedCalendarMonthSummaryTest {
         composeRule.onNodeWithText("0 kr", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithTag("work-entry-3").assertIsDisplayed()
         composeRule.onNodeWithText("990 kr", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun narrowCalendarMovesDurationBelowGridWhenTwoLinesNoLongerFit() {
+        val day = LocalDate(2026, 12, 20)
+        val viewModel = TimnorHomeViewModel(EmptyPersistence(), IdleStopwatch(), day)
+        val state = TimnorHomeUiState(
+            calendarMonth = day,
+            selectedCalendarDate = day,
+            projects = listOf(StoredProject("", "Project", 1)),
+            works = listOf(work(1, 1, day, 12 * 3600 + 9 * 60)),
+        )
+        var scale by mutableStateOf(1f)
+        composeRule.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, scale)) {
+                TimnorTheme(darkTheme = true) {
+                    Box(Modifier.width(320.dp)) {
+                        TimnorHomeScreen(
+                            state = state,
+                            viewModel = viewModel,
+                            homeReselectionCount = 0,
+                            onMonthView = {},
+                            testExpansionProgress = 1f,
+                        )
+                    }
+                }
+            }
+        }
+        val cell = composeRule.onNodeWithTag("calendar-month-day-$day")
+        val hourUnit = if (java.util.Locale.getDefault().language == "en") "h" else "t"
+        cell.performScrollTo().assertTextContains("12 $hourUnit\n9 min")
+        composeRule.onNodeWithTag("calendar-selected-duration").assertDoesNotExist()
+        composeRule.runOnIdle { scale = 2f }
+        cell.performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("calendar-selected-duration")
+            .performScrollTo().assertTextContains("12 $hourUnit 9 min", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithTag("calendar-month-summary").performScrollTo().assertIsDisplayed()
     }
 
     private fun work(id: Int, project: Int, date: LocalDate, seconds: Int) = StoredWork(

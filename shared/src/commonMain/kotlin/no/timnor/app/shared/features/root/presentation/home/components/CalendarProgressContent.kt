@@ -20,6 +20,7 @@ import no.timnor.app.shared.ui.theme.timnorSpacing
 
 @Composable
 internal fun CalendarProgressContent(
+    calendarSpacing: CalendarSpacing,
     month: LocalDate,
     selectedDate: LocalDate,
     selectedGridDate: LocalDate?,
@@ -43,6 +44,7 @@ internal fun CalendarProgressContent(
         MaterialTheme.timnorSpacing.small * expansionProgress.coerceIn(0f, 1f),
     )) {
         CalendarMorphContent(
+            calendarSpacing = calendarSpacing,
             month = month,
             selectedDate = selectedDate,
             selectedGridDate = selectedGridDate,

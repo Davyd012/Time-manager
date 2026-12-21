@@ -14,20 +14,24 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.sign
 import no.timnor.app.shared.ui.theme.TimnorSpacing
+import no.timnor.app.shared.ui.theme.timnorSpacing
 import androidx.compose.ui.unit.Dp
 
 /** Claims vertical movement only when it can move the calendar, leaving the opposite direction to scrolling. */
 internal fun Modifier.calendarExpansionGesture(
     enabled: Boolean,
+    canScrollForward: () -> Boolean,
     dragDistancePx: Float,
     currentProgress: () -> Float,
     onDragStart: () -> Unit,
     onProgressChange: suspend (Float) -> Unit,
     onDragStop: (Float) -> Unit,
 ): Modifier = composed {
-    pointerInput(dragDistancePx, enabled) {
+    val toolbarHeight = androidx.compose.material3.MaterialTheme.timnorSpacing.extraLarge * 2
+    pointerInput(dragDistancePx, enabled, toolbarHeight) {
     if (!enabled) return@pointerInput
     coroutineScope {
+        val toolbarHeightPx = toolbarHeight.toPx() * fontScale.coerceAtLeast(1f)
         val touchSlop = viewConfiguration.touchSlop
         val updates = Channel<ExpansionGestureUpdate>(Channel.CONFLATED)
         val updateWorker = launch {
@@ -72,6 +76,9 @@ internal fun Modifier.calendarExpansionGesture(
                         if (abs(accumulated.y) <= abs(accumulated.x)) return@awaitEachGesture
                         progress = currentProgress()
                         if (!shouldClaimCalendarDrag(progress, accumulated.y)) return@awaitEachGesture
+                        if (progress >= 0.999f && canScrollForward() && down.position.y > toolbarHeightPx) {
+                            return@awaitEachGesture
+                        }
                         onDragStart()
                         claimed = true
                         progress = currentProgress()

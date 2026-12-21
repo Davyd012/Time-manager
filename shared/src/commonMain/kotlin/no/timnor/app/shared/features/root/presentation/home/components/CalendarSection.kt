@@ -43,6 +43,7 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun CalendarSection(
+    calendarSpacing: CalendarSpacing,
     month: LocalDate,
     selectedDate: LocalDate,
     projects: List<StoredProject>,
@@ -111,7 +112,7 @@ internal fun CalendarSection(
                     )
                 },
             ),
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.timnorSpacing.small * expansionProgress.coerceIn(0f, 1f)),
+        verticalArrangement = Arrangement.spacedBy(calendarSpacing.sectionGap * expansionProgress.coerceIn(0f, 1f)),
     ) {
         CalendarExpandedToolbar(
             modifier = Modifier.offset(y = -toolbarSlotHeight * (1f - expansionProgress.coerceIn(0f, 1f))),
@@ -130,6 +131,7 @@ internal fun CalendarSection(
             onShowFilter = { showFilterSheet = true },
         )
         CalendarProgressContent(
+            calendarSpacing = calendarSpacing,
             month = month,
             selectedDate = selectedDate,
             selectedGridDate = null,

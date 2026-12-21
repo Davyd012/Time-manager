@@ -1,11 +1,10 @@
 package no.timnor.app.shared.features.root.presentation.home.components
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -23,7 +22,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.datetime.LocalDate
 import no.timnor.app.shared.generated.resources.Res
 import no.timnor.app.shared.generated.resources.arrow_back
@@ -58,20 +56,20 @@ internal fun CalendarExpandedToolbar(
         if (scrollMode) Res.string.calendar_scroll_mode_disable else Res.string.calendar_scroll_mode_enable,
     )
     val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
-    Box(
+    Row(
         modifier = modifier.fillMaxWidth()
             .height(MaterialTheme.timnorSpacing.extraLarge * 2 * fontScale * expansionProgress.coerceIn(0f, 1f))
             .clipToBounds()
             .testTag("calendar-expanded-toolbar")
             .alpha(visibilityProgress.coerceIn(0f, 1f))
             .then(if (expandedContentEnabled) Modifier else Modifier.clearAndSetSemantics {}),
-        contentAlignment = Alignment.Center,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         onToggleExpanded?.let { close ->
             IconButton(
                 onClick = close,
                 enabled = expandedContentEnabled,
-                modifier = Modifier.align(Alignment.CenterStart)
+                modifier = Modifier
                     .testTag("calendar-close")
                     .semantics { contentDescription = closeLabel },
             ) {
@@ -80,15 +78,17 @@ internal fun CalendarExpandedToolbar(
         }
         Text(
             stringResource(Res.string.calendar_title),
-            modifier = Modifier.padding(horizontal = MaterialTheme.timnorSpacing.extraLarge * 3),
+            modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.titleLarge,
             textAlign = TextAlign.Center,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            autoSize = TextAutoSize.StepBased(
+                minFontSize = MaterialTheme.typography.labelSmall.fontSize,
+                maxFontSize = MaterialTheme.typography.titleLarge.fontSize,
+            ),
         )
         Row(
-            modifier = Modifier.align(Alignment.CenterEnd),
-            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.timnorSpacing.small),
+            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.timnorSpacing.extraSmall),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(

@@ -20,7 +20,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.ui.unit.lerp
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.material3.Icon
@@ -41,7 +44,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import kotlinx.datetime.DateTimeUnit
@@ -86,6 +90,7 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun CalendarMonthContent(
+    calendarSpacing: CalendarSpacing,
     month: LocalDate,
     currentMonth: LocalDate,
     selectedDate: LocalDate?,
@@ -105,17 +110,11 @@ internal fun CalendarMonthContent(
 ) {
     val monthNumber = month.month.ordinal + 1
     val progress = expansionProgress.coerceIn(0f, 1f)
-    val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
-    val expandedActionRowHeight = MaterialTheme.timnorSpacing.extraLarge * 2 * fontScale
+    val spacing = MaterialTheme.timnorSpacing
     val visibleMonthWorks = remember(works, projects, selectedProjectIds, month) {
         worksInCalendarMonth(calendarVisibleWorks(works, projects, selectedProjectIds), month)
     }
     val byDate = remember(works, projects, selectedProjectIds) {
-        calendarVisibleWorks(works, projects, selectedProjectIds)
-            .groupBy { utcLocalDateTimeFromEpochSeconds(it.dateEpochSeconds).date }
-            .mapValues { (_, entries) -> entries.sumOf(StoredWork::time) }
-    }
-    val weekSecondsByDate = remember(works, projects, selectedProjectIds) {
         calendarVisibleWorks(works, projects, selectedProjectIds)
             .groupBy { utcLocalDateTimeFromEpochSeconds(it.dateEpochSeconds).date }
             .mapValues { (_, entries) -> entries.sumOf(StoredWork::time) }
@@ -182,68 +181,80 @@ internal fun CalendarMonthContent(
                 )
             }
         },
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.timnorSpacing.small * progress),
+        verticalArrangement = Arrangement.spacedBy(calendarSpacing.sectionGap * progress),
     ) {
         Box(
             modifier = Modifier.fillMaxWidth()
                 .testTag("calendar-month-selector")
-                .height(expandedActionRowHeight * progress)
+                .layout { measurable, constraints ->
+                    val selector = measurable.measure(constraints)
+                    layout(selector.width, (selector.height * progress).roundToInt()) {
+                        selector.placeRelative(0, 0)
+                    }
+                }
                 .clipToBounds()
                 .alpha(progress),
             contentAlignment = Alignment.Center,
         ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.timnorSpacing.small, Alignment.CenterHorizontally),
-        ) {
-            OutlinedIconButton(
-                onClick = { requestMonthChange(currentMonth.minus(1, DateTimeUnit.MONTH)) },
-                modifier = Modifier.semantics { contentDescription = previousMonthLabel },
-                enabled = interactive,
-                colors = IconButtonDefaults.outlinedIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                ),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(calendarSpacing.sectionGap, Alignment.CenterHorizontally),
             ) {
-                Icon(painterResource(Res.drawable.arrow_back), contentDescription = null)
-            }
-            Surface(
-                onClick = { onOpenMonthView(LocalDate(month.year, month.month, 1)) },
-                modifier = Modifier.weight(1f, fill = false),
-                enabled = interactive,
-                color = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                shape = MaterialTheme.shapes.extraLarge,
-            ) {
-                AnimatedContent(
-                    targetState = month,
-                    modifier = Modifier.padding(MaterialTheme.timnorSpacing.medium),
-                    transitionSpec = {
-                        monthTransitionSpec(forward = targetState > initialState)
-                    },
-                    label = "calendar-month-title-transition",
-                ) { titleMonth ->
-                    Text(
-                        text = "${monthName(titleMonth.month).replaceFirstChar { it.titlecase() }} ${titleMonth.year}",
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                OutlinedIconButton(
+                    onClick = { requestMonthChange(currentMonth.minus(1, DateTimeUnit.MONTH)) },
+                    modifier = Modifier.semantics { contentDescription = previousMonthLabel },
+                    enabled = interactive,
+                    colors = IconButtonDefaults.outlinedIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                    ),
+                ) {
+                    Icon(painterResource(Res.drawable.arrow_back), contentDescription = null)
+                }
+                Surface(
+                    onClick = { onOpenMonthView(LocalDate(month.year, month.month, 1)) },
+                    modifier = Modifier.weight(1f, fill = false),
+                    enabled = interactive,
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    shape = MaterialTheme.shapes.extraLarge,
+                ) {
+                    AnimatedContent(
+                        targetState = month,
+                        modifier = Modifier.heightIn(min = spacing.extraLarge + spacing.medium)
+                            .wrapContentSize(Alignment.Center)
+                            .padding(horizontal = calendarSpacing.sectionGap, vertical = spacing.extraSmall),
+                        contentAlignment = Alignment.Center,
+                        transitionSpec = {
+                            monthTransitionSpec(forward = targetState > initialState)
+                        },
+                        label = "calendar-month-title-transition",
+                    ) { titleMonth ->
+                        Text(
+                            text = "${monthName(titleMonth.month).replaceFirstChar { it.titlecase() }} ${titleMonth.year}",
+                            style = MaterialTheme.typography.titleMedium,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            autoSize = TextAutoSize.StepBased(
+                                minFontSize = MaterialTheme.typography.labelSmall.fontSize,
+                                maxFontSize = MaterialTheme.typography.titleMedium.fontSize,
+                            ),
+                        )
+                    }
+                }
+                OutlinedIconButton(
+                    onClick = { requestMonthChange(currentMonth.plus(1, DateTimeUnit.MONTH)) },
+                    modifier = Modifier.semantics { contentDescription = nextMonthLabel },
+                    enabled = interactive,
+                    colors = IconButtonDefaults.outlinedIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                    ),
+                ) {
+                    Icon(painterResource(Res.drawable.arrow_right), contentDescription = null)
                 }
             }
-            OutlinedIconButton(
-                onClick = { requestMonthChange(currentMonth.plus(1, DateTimeUnit.MONTH)) },
-                modifier = Modifier.semantics { contentDescription = nextMonthLabel },
-                enabled = interactive,
-                colors = IconButtonDefaults.outlinedIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                ),
-            ) {
-                Icon(painterResource(Res.drawable.arrow_right), contentDescription = null)
-            }
-        }
         }
         Surface(
             modifier = Modifier.fillMaxWidth().testTag("calendar-scroll-content").then(
@@ -254,20 +265,41 @@ internal fun CalendarMonthContent(
             shape = MaterialTheme.shapes.large,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         ) {
-            Column(modifier = Modifier.padding(MaterialTheme.timnorSpacing.extraSmall)) {
-                Box(Modifier.fillMaxWidth().testTag("home-week-strip")) {
-                    CalendarMonthGrid(
+            Column(modifier = Modifier.padding(lerp(spacing.extraSmall, calendarSpacing.inset, progress))) {
+                BoxWithConstraints(Modifier.fillMaxWidth().testTag("home-week-strip")) {
+                    val metrics = calendarGridMetrics(
+                        width = constraints.maxWidth,
                         month = month,
                         selectedDate = homeSelectedDate,
-                        selectedGridDate = selectedDate,
                         secondsByDate = byDate,
-                        weekSecondsByDate = weekSecondsByDate,
                         weekdays = weekdays,
-                        expansionProgress = progress,
-                        interactive = interactive,
-                        onSelectWeekDate = onSelectWeekDate,
-                        onSelectDate = onSelectDate,
+                        calendarSpacing = calendarSpacing,
+                        progress = progress,
                     )
+                    Column {
+                        CalendarMonthGrid(
+                            month = month,
+                            selectedDate = homeSelectedDate,
+                            selectedGridDate = selectedDate,
+                            metrics = metrics,
+                            weekdays = weekdays,
+                            expansionProgress = progress,
+                            interactive = interactive,
+                            onSelectWeekDate = onSelectWeekDate,
+                            onSelectDate = onSelectDate,
+                        )
+                        val day = selectedDate ?: homeSelectedDate
+                        val duration = metrics.durations[day]
+                        if (progress >= 0.999f && duration != null && duration.display == null &&
+                            day.month == month.month && day.year == month.year
+                        ) {
+                            Text(
+                                text = "${day.day}. ${monthName(day.month)} · ${duration.full}",
+                                modifier = Modifier.testTag("calendar-selected-duration").padding(spacing.small),
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                        }
+                    }
                 }
                 if (progress > 0f) {
                     CalendarMonthSummary(

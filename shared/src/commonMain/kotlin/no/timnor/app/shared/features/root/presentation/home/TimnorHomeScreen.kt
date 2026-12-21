@@ -41,6 +41,8 @@ import no.timnor.app.shared.features.root.domain.TimnorHomeError
 import no.timnor.app.shared.features.root.domain.TimnorHomeUiState
 import no.timnor.app.shared.features.root.domain.TimnorHomeViewModel
 import no.timnor.app.shared.features.root.presentation.home.components.CalendarSection
+import no.timnor.app.shared.features.root.presentation.home.components.calendarSpacing
+import androidx.compose.ui.unit.lerp
 import no.timnor.app.shared.features.root.presentation.home.components.calendarExpansionTarget
 import no.timnor.app.shared.features.root.presentation.home.calendarExpansionTravel
 import no.timnor.app.shared.features.root.presentation.home.components.CopyHoursEffects
@@ -154,6 +156,7 @@ fun TimnorHomeScreen(
             val monthGrid = monthGridLayout(state.calendarMonth.year, state.calendarMonth.month.ordinal + 1)
             val monthRows = (monthGrid.leadingEmptyDays + monthGrid.daysInMonth + monthGrid.trailingEmptyDays) / 7
             val spacing = MaterialTheme.timnorSpacing
+            val calendarSpacing = spacing.calendarSpacing(maxWidth, maxHeight, monthRows, fontScale)
             val dragDistance = with(LocalDensity.current) {
                 calendarExpansionTravel(monthRows, fontScale, spacing).toPx()
             }
@@ -167,6 +170,7 @@ fun TimnorHomeScreen(
                     .testTag("home-calendar-gesture-surface")
                     .calendarExpansionGesture(
                         enabled = !calendarScrollMode,
+                        canScrollForward = { calendarScrollState.canScrollForward },
                         dragDistancePx = dragDistance,
                         currentProgress = { expansionAnimation.value },
                         onDragStart = ::startCalendarDrag,
@@ -207,6 +211,7 @@ fun TimnorHomeScreen(
                 )
             }
             CalendarSection(
+                calendarSpacing = calendarSpacing,
                 month = state.calendarMonth,
                 selectedDate = state.selectedCalendarDate,
                 projects = projects,
@@ -220,7 +225,7 @@ fun TimnorHomeScreen(
                 onMonthView = onMonthView,
                 onShareMonth = onShareMonth,
                 modifier = Modifier.fillMaxWidth()
-                    .padding(horizontal = MaterialTheme.timnorSpacing.medium)
+                    .padding(horizontal = lerp(spacing.medium, calendarSpacing.margin, calendarProgress))
                     .zIndex(1f),
                 expanded = calendarExpanded,
                 expansionProgress = calendarProgress,
