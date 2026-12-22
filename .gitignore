@@ -50,9 +50,6 @@ google-services.json
 .cxx
 local.properties
 
-docs/ai/*
-AGENTS.md
-CAVEMAN.md
 app/src/screenshotTestDebug/*
 tools/*
 ui-catalog/*
