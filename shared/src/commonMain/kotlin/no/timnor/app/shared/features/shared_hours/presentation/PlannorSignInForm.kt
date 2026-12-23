@@ -13,6 +13,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -36,7 +37,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.unit.dp
+import no.timnor.app.shared.ui.theme.timnorDimensions
 import no.timnor.app.shared.generated.resources.Res
 import no.timnor.app.shared.generated.resources.plannor_link_24
 import no.timnor.app.shared.generated.resources.plannor_sign_in_heading
@@ -64,6 +65,7 @@ fun PlannorSignInForm(
     onPasswordChange: (String) -> Unit,
     onSignIn: () -> Unit,
     errorMessage: String? = null,
+    modifier: Modifier = Modifier,
 ) {
     val spacing = MaterialTheme.timnorSpacing
     val colors = MaterialTheme.colorScheme
@@ -80,12 +82,12 @@ fun PlannorSignInForm(
             onSignIn()
         }
     }
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(spacing.medium)) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(spacing.medium)) {
         Row(horizontalArrangement = Arrangement.spacedBy(spacing.medium),
             verticalAlignment = Alignment.CenterVertically) {
             Surface(shape = MaterialTheme.shapes.medium, color = colors.primaryContainer) {
                 Icon(painterResource(Res.drawable.plannor_link_24), contentDescription = null,
-                    tint = colors.onPrimaryContainer, modifier = Modifier.padding(spacing.medium).size(24.dp))
+                    tint = colors.onPrimaryContainer, modifier = Modifier.padding(spacing.medium).size(MaterialTheme.timnorDimensions.standardIcon))
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.extraSmall)) {
                 Text(stringResource(Res.string.plannor_sign_in_heading), style = MaterialTheme.typography.headlineSmall)
@@ -129,7 +131,7 @@ fun PlannorSignInForm(
             .testTag("plannor-sign-in")) {
             if (loading) {
                 Row(horizontalArrangement = Arrangement.spacedBy(spacing.small), verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    CircularProgressIndicator(color = LocalContentColor.current, modifier = Modifier.size(MaterialTheme.timnorDimensions.mediumIcon), strokeWidth = MaterialTheme.timnorDimensions.progressStrokeWidth)
                     Text(stringResource(Res.string.plannor_profile_connecting))
                 }
             } else {

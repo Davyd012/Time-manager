@@ -4,6 +4,7 @@ import no.timnor.app.shared.features.root.presentation.newProject.components.Pro
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.IconButton
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -59,6 +59,7 @@ import no.timnor.app.shared.generated.resources.project_picker_title
 import no.timnor.app.shared.generated.resources.plannor_linked_project_label
 import no.timnor.app.shared.generated.resources.storage_error
 import no.timnor.app.shared.generated.resources.stopwatch_project_locked
+import no.timnor.app.shared.ui.theme.timnorDimensions
 import no.timnor.app.shared.ui.theme.timnorSpacing
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -95,7 +96,7 @@ internal fun StopwatchProjectPickerSheet(
                 Text(stringResource(Res.string.no_projects), style = MaterialTheme.typography.bodyMedium)
             } else {
                 LazyColumn(
-                    modifier = Modifier.fillMaxWidth().heightIn(max = MaterialTheme.timnorSpacing.extraLarge * 12),
+                    modifier = Modifier.fillMaxWidth().heightIn(max = MaterialTheme.timnorDimensions.projectPickerMaxHeight),
                     verticalArrangement = Arrangement.spacedBy(MaterialTheme.timnorSpacing.small),
                 ) {
                     items(projects, key = StoredProject::id) { project ->
@@ -121,13 +122,9 @@ internal fun StopwatchProjectPickerSheet(
                 )
             }
             HorizontalDivider()
-            TextButton(
+            Button(
                 onClick = onCreateProject,
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.textButtonColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                ),
             ) {
                 Icon(painterResource(Res.drawable.icon_add), contentDescription = null)
                 Spacer(Modifier.width(MaterialTheme.timnorSpacing.small))
@@ -183,7 +180,8 @@ private fun StopwatchProjectRow(
                 onClick = onSelect,
                 modifier = Modifier.weight(1f).testTag("stopwatch-project-${project.id}")
                     .semantics { this.selected = selected },
-                color = androidx.compose.ui.graphics.Color.Transparent,
+                color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                contentColor = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
             ) {
                 Row(
                     Modifier.padding(MaterialTheme.timnorSpacing.medium),

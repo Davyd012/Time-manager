@@ -2,22 +2,18 @@ package no.timnor.app.shared.navigation
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.dp
-import no.timnor.app.shared.ui.theme.timnorSpacing
+import no.timnor.app.shared.ui.theme.timnorDimensions
 import no.timnor.app.shared.generated.resources.plannor_tab
 import no.timnor.app.shared.generated.resources.plannor_account_title
 import no.timnor.app.shared.generated.resources.plannor_sign_in_description
@@ -163,19 +159,10 @@ fun TimnorApp(
                     },
                 )
                 SharedAppDestination.Plannor -> {
-                    Scaffold(
-                        modifier = Modifier.padding(insets).consumeWindowInsets(insets).fillMaxSize(),
-                        topBar = { TopAppBar(title = { Text(stringResource(Res.string.plannor_tab)) },
-                            actions = { PlannorSpotlightHelpButton() }) },
-                    ) { accountInsets ->
-                        Box(Modifier.fillMaxSize().padding(accountInsets).consumeWindowInsets(accountInsets),
-                            contentAlignment = Alignment.TopCenter) {
-                            Column(
-                                Modifier.widthIn(max = 560.dp).fillMaxWidth().verticalScroll(rememberScrollState())
-                                    .padding(MaterialTheme.timnorSpacing.medium),
-                            ) { accountContent() }
-                        }
-                    }
+                    PlannorTabScreen(
+                        modifier = Modifier.padding(insets).consumeWindowInsets(insets),
+                        content = accountContent,
+                    )
                 }
                 SharedAppDestination.Settings -> {
                     TimnorSettingsOverview(
@@ -230,3 +217,18 @@ fun TimnorApp(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PlannorTabScreen(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        topBar = {
+            TopAppBar(title = { Text(stringResource(Res.string.plannor_tab)) },
+                actions = { PlannorSpotlightHelpButton() })
+        },
+    ) { insets ->
+        Box(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets), contentAlignment = Alignment.TopCenter) {
+            Box(Modifier.widthIn(max = MaterialTheme.timnorDimensions.formMaxWidth).fillMaxSize()) { content() }
+        }
+    }
+}

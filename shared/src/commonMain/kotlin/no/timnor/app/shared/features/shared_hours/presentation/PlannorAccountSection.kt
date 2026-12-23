@@ -1,6 +1,12 @@
 package no.timnor.app.shared.features.shared_hours.presentation
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,7 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.unit.dp
+import no.timnor.app.shared.ui.theme.timnorDimensions
 import androidx.compose.ui.semantics.semantics
 import no.timnor.app.shared.features.shared_hours.domain.PlannorAccountUiState
 import no.timnor.app.shared.generated.resources.Res
@@ -40,7 +46,6 @@ import no.timnor.app.shared.generated.resources.done
 import no.timnor.app.shared.generated.resources.info
 import no.timnor.app.shared.generated.resources.refresh
 import no.timnor.app.shared.generated.resources.plannor_account_refresh
-import no.timnor.app.shared.generated.resources.plannor_account_sign_out
 import no.timnor.app.shared.generated.resources.plannor_account_error_credentials
 import no.timnor.app.shared.generated.resources.plannor_account_error_network
 import no.timnor.app.shared.generated.resources.plannor_account_error_server
@@ -53,9 +58,13 @@ import no.timnor.app.shared.generated.resources.plannor_account_sync_error
 import no.timnor.app.shared.generated.resources.plannor_account_sync_pending
 import no.timnor.app.shared.generated.resources.plannor_account_sync_review
 import no.timnor.app.shared.generated.resources.plannor_account_sync_retry
+import no.timnor.app.shared.generated.resources.plannor_account_sync_check_complete
 import no.timnor.app.shared.generated.resources.plannor_account_sync_success
 import no.timnor.app.shared.generated.resources.plannor_account_syncing
-import no.timnor.app.core.repository.SharedWriteStatus
+import no.timnor.app.shared.features.shared_hours.domain.AccountSyncPhase
+import no.timnor.app.shared.features.shared_hours.domain.AccountSyncPresentation
+import no.timnor.app.shared.features.shared_hours.domain.accountSyncPresentation
+import no.timnor.app.shared.features.shared_hours.domain.canAddToTimnor
 import no.timnor.app.core.repository.SharedWorkReviewSummary
 import no.timnor.app.core.repository.SharedWorkResolution
 import no.timnor.app.core.repository.SharedWorkSyncCoordinator
@@ -111,77 +120,58 @@ fun PlannorAccountSection(
                     },
                 )
     }
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.timnorSpacing.small),
+    val spacing = MaterialTheme.timnorSpacing
+    val session = state.session
+    val sync = accountSyncPresentation(state.syncing, state.syncStatus)
+    val localProjectNames = remember(state.localProjects) { state.localProjects.associate { it.id to it.name } }
+    val hintProjectId = state.projects.firstOrNull { it.available && !it.archived && it.linkedLocalProjectId == null }?.projectId
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(spacing.medium),
+        verticalArrangement = Arrangement.spacedBy(spacing.medium),
     ) {
-        if (state.session == null) {
-            PlannorSignInForm(state.identifier, state.password, state.loading,
-                onIdentifierChange, onPasswordChange, onSignIn, errorMessage)
-        } else {
-            PlannorProfileCard(state.session.username, state.projects.count { it.selected && !it.archived })
-            if (state.loading) CircularProgressIndicator()
-            errorMessage?.let {
-                Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+        if (session == null) {
+            item(key = "sign-in") {
+                PlannorSignInForm(state.identifier, state.password, state.loading,
+                    onIdentifierChange, onPasswordChange, onSignIn, errorMessage)
             }
-            state.syncStatus?.let { sync ->
-                val pending = sync.writes.any { it.status == SharedWriteStatus.PENDING ||
-                    it.status == SharedWriteStatus.UNKNOWN || it.status == SharedWriteStatus.ACCESS_REVOKED ||
-                    it.status == SharedWriteStatus.CONFLICT || it.status == SharedWriteStatus.REJECTED }
-                val statusText = when {
-                    state.syncing -> stringResource(Res.string.plannor_account_syncing)
-                    sync.failed -> stringResource(Res.string.plannor_account_sync_error)
-                    sync.needsReview > 0 -> stringResource(Res.string.plannor_account_sync_review, sync.needsReview)
-                    pending -> stringResource(Res.string.plannor_account_sync_pending)
-                    else -> stringResource(Res.string.plannor_account_sync_success)
-                }
-                Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.medium,
-                    modifier = Modifier.fillMaxWidth().then(plannorHintAnchor(PlannorHint.Sync,
-                        enabled = !state.syncing && !sync.failed && sync.needsReview == 0 && !pending &&
-                            sync.writes.any { it.projectTimeConfirmed }))) {
-                    Column(Modifier.padding(MaterialTheme.timnorSpacing.medium),
-                        verticalArrangement = Arrangement.spacedBy(MaterialTheme.timnorSpacing.small)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.timnorSpacing.small),
-                            verticalAlignment = Alignment.CenterVertically) {
-                            val attention = sync.failed || sync.needsReview > 0 || pending
-                            val tint = if (sync.failed || sync.needsReview > 0) MaterialTheme.colorScheme.error
-                                else MaterialTheme.colorScheme.onSurfaceVariant
-                            if (state.syncing) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                            else Icon(painterResource(if (attention) Res.drawable.info else Res.drawable.done), null,
-                                modifier = Modifier.size(20.dp), tint = tint)
-                            Text(statusText, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = tint)
-                        }
-                        if (!state.syncing && (sync.failed || sync.needsReview > 0 || pending)) {
-                            TextButton(onClick = onRetrySync, modifier = Modifier.fillMaxWidth()) {
-                                Text(stringResource(Res.string.plannor_account_sync_retry))
-                            }
-                        }
-                    }
-                }
+        } else {
+            item(key = "profile") {
+                PlannorProfileCard(session.username, state.projects.count { it.selected && !it.archived })
+            }
+            if (state.loading) item(key = "loading") { CircularProgressIndicator() }
+            if (errorMessage != null) item(key = "error") {
+                Text(errorMessage, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+            }
+            if (sync.phase != AccountSyncPhase.Hidden) item(key = "sync") {
+                AccountSyncCard(sync, onRetrySync)
             }
             if (state.reviewItems.isNotEmpty()) {
-                Text(stringResource(Res.string.plannor_account_review_title), style = MaterialTheme.typography.titleSmall)
-                state.reviewItems.forEach { review ->
+                item(key = "review-header") {
+                    Text(stringResource(Res.string.plannor_account_review_title), style = MaterialTheme.typography.titleSmall)
+                }
+                items(state.reviewItems, key = { "review-${it.localWorkId}" }) { review ->
                     SharedWorkReviewCard(review, !state.loading, onKeepLocalOnly, onResolveSharedWork)
                 }
             }
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(Res.string.plannor_account_projects), style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f))
-                IconButton(onClick = onRefresh, enabled = !state.loading) {
-                    Icon(painterResource(Res.drawable.refresh),
-                        contentDescription = stringResource(Res.string.plannor_account_refresh))
+            item(key = "projects-header") {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(Res.string.plannor_account_projects), style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f))
+                    IconButton(onClick = onRefresh, enabled = !state.loading) {
+                        Icon(painterResource(Res.drawable.refresh),
+                            contentDescription = stringResource(Res.string.plannor_account_refresh))
+                    }
+                }
+                if (state.projects.isEmpty() && !state.loading && errorMessage == null) {
+                    Text(stringResource(Res.string.plannor_profile_empty_projects),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                 }
             }
-            if (state.projects.isEmpty() && !state.loading && errorMessage == null) {
-                Text(stringResource(Res.string.plannor_profile_empty_projects),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-            }
-            val hintProjectId = state.projects.firstOrNull { it.available && !it.archived && it.linkedLocalProjectId == null }?.projectId
-            state.projects.forEach { project ->
+            items(state.projects, key = { "project-${it.projectId}" }) { project ->
                 PlannorAccountProjectCard(
                     project = project,
-                    localProjectNames = state.localProjects.associate { it.id to it.name },
+                    localProjectNames = localProjectNames,
                     enabled = !state.loading,
                     onSelected = { onProjectSelected(project.projectId, it) },
                     onLinked = { onProjectLinked(project.projectId, it) },
@@ -189,15 +179,48 @@ fun PlannorAccountSection(
                     hintEnabled = project.projectId == hintProjectId && !state.loading && errorMessage == null,
                 )
             }
-            PlannorPrivacyDisclosure()
-            TextButton(onClick = onSignOut, enabled = !state.loading, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(Res.string.plannor_account_sign_out), color = if (state.loading)
-                    MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error)
+            item(key = "privacy") { PlannorPrivacyDisclosure() }
+            item(key = "sign-out") { PlannorDisconnectAction(!state.loading, onSignOut) }
+        }
+    }
+}
+
+@Composable
+private fun AccountSyncCard(state: AccountSyncPresentation, onRetry: () -> Unit) {
+    val text = when (state.phase) {
+        AccountSyncPhase.Hidden -> return
+        AccountSyncPhase.Syncing -> stringResource(Res.string.plannor_account_syncing)
+        AccountSyncPhase.Failed -> stringResource(Res.string.plannor_account_sync_error)
+        AccountSyncPhase.Review -> stringResource(Res.string.plannor_account_sync_review, state.reviewCount)
+        AccountSyncPhase.Pending -> stringResource(Res.string.plannor_account_sync_pending)
+        AccountSyncPhase.Ready -> stringResource(if (state.showConfirmedHint) Res.string.plannor_account_sync_success
+            else Res.string.plannor_account_sync_check_complete)
+    }
+    val spacing = MaterialTheme.timnorSpacing
+    val dimensions = MaterialTheme.timnorDimensions
+    val colors = MaterialTheme.colorScheme
+    val tint = if (state.phase == AccountSyncPhase.Failed || state.phase == AccountSyncPhase.Review) colors.error
+        else colors.onSurfaceVariant
+    Surface(color = colors.surfaceContainerLow, shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.fillMaxWidth().then(plannorHintAnchor(PlannorHint.Sync, enabled = state.showConfirmedHint))) {
+        Column(Modifier.padding(spacing.medium), verticalArrangement = Arrangement.spacedBy(spacing.small)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(spacing.small), verticalAlignment = Alignment.CenterVertically) {
+                if (state.phase == AccountSyncPhase.Syncing) {
+                    CircularProgressIndicator(Modifier.size(dimensions.mediumIcon), strokeWidth = dimensions.progressStrokeWidth)
+                } else {
+                    Icon(painterResource(if (state.canRetry) Res.drawable.info else Res.drawable.done), null,
+                        modifier = Modifier.size(dimensions.mediumIcon), tint = tint)
+                }
+                Text(text, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = tint)
+            }
+            if (state.canRetry) TextButton(onClick = onRetry, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(Res.string.plannor_account_sync_retry))
             }
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SharedWorkReviewCard(
     review: SharedWorkReviewSummary,
@@ -287,7 +310,7 @@ private fun SharedWorkReviewCard(
                         Text(stringResource(Res.string.plannor_account_review_dismiss))
                     }
                 } else {
-                    Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.timnorSpacing.small)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.timnorSpacing.small)) {
                         TextButton(onClick = {
                             onResolve(review.localWorkId, SharedWorkResolution.KEEP_TIMNOR)
                         }, enabled = enabled) {
@@ -301,7 +324,7 @@ private fun SharedWorkReviewCard(
                     }
                 }
             } else if (review.remoteDurationSeconds == null || review.remoteWorkDate == null) {
-                Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.timnorSpacing.small)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.timnorSpacing.small)) {
                     TextButton(onClick = {
                         onResolve(review.localWorkId, SharedWorkResolution.SHARE_AGAIN)
                     }, enabled = enabled) {
@@ -316,7 +339,7 @@ private fun SharedWorkReviewCard(
                     Text(stringResource(Res.string.plannor_account_review_keep_local))
                 }
             } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.timnorSpacing.small)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.timnorSpacing.small)) {
                     TextButton(onClick = {
                         onResolve(review.localWorkId, SharedWorkResolution.KEEP_TIMNOR)
                     }, enabled = enabled) {
@@ -365,7 +388,7 @@ private fun PlannorAccountProjectCard(
                 Checkbox(
                     checked = project.selected,
                     onCheckedChange = onSelected,
-                    enabled = enabled && !project.archived,
+                    enabled = enabled && (project.selected || project.available && !project.archived),
                     modifier = Modifier.semantics { contentDescription = selectionLabel },
                 )
                 Column(modifier = Modifier.weight(1f)) {
@@ -386,9 +409,9 @@ private fun PlannorAccountProjectCard(
                 PlannorProjectActions(
                     projectName = displayName,
                     linkedName = linkedName,
-                    isLinked = linkedName != null,
-                    showAdd = project.selected && !project.archived,
-                    enabled = enabled,
+                    isLinked = project.linkedLocalProjectId != null,
+                    showAdd = project.canAddToTimnor(),
+                    enabled = enabled && (project.available && !project.archived || project.linkedLocalProjectId != null),
                     onAdd = onAddToTimnor,
                     onOpenLink = { expanded = true },
                 )
@@ -397,7 +420,7 @@ private fun PlannorAccountProjectCard(
                         text = { Text(stringResource(Res.string.plannor_account_no_link)) },
                         onClick = { expanded = false; onLinked(null) },
                     )
-                    localProjectNames.toList().sortedBy { it.second.lowercase() }.forEach { (localId, name) ->
+                    localProjectNames.toList().sortedBy { it.second.lowercase() }.filter { project.available && !project.archived }.forEach { (localId, name) ->
                         DropdownMenuItem(
                             text = { Text(name) },
                             onClick = { expanded = false; onLinked(localId) },

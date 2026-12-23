@@ -2,11 +2,9 @@ package no.timnor.app.features.sharedhours
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -19,8 +17,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Icon
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.size
-import androidx.compose.ui.unit.dp
+import no.timnor.app.shared.ui.theme.timnorDimensions
 import no.timnor.app.shared.features.shared_hours.presentation.PlannorProfileCard
+import no.timnor.app.shared.features.shared_hours.presentation.PlannorDisconnectAction
+import no.timnor.app.shared.features.shared_hours.presentation.PlannorSignInForm
 import no.timnor.app.shared.features.shared_hours.presentation.PlannorHint
 import no.timnor.app.shared.features.shared_hours.presentation.plannorHintAnchor
 import no.timnor.app.core.repository.SharedWriteStatus
@@ -32,10 +32,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.timnor.app.R
 import no.timnor.app.core.repository.PlannorConnectionFailure
@@ -87,7 +85,7 @@ fun PlannorConnectionSection(
 
 @Composable
 private fun SignInForm(state: PlannorConnectionUiState, viewModel: PlannorConnectionViewModel) {
-    no.timnor.app.shared.features.shared_hours.presentation.PlannorSignInForm(
+    PlannorSignInForm(
         identifier = state.identifier, password = state.password, loading = state.loading,
         onIdentifierChange = viewModel::setIdentifier, onPasswordChange = viewModel::setPassword,
         onSignIn = viewModel::signIn,
@@ -98,12 +96,11 @@ private fun SignInForm(state: PlannorConnectionUiState, viewModel: PlannorConnec
 @Composable
 private fun AccountDetails(session: PlannorSession, state: PlannorConnectionUiState,
     onSignOut: () -> Unit, onOpenProjects: () -> Unit, onCreateTime: () -> Unit) {
-    var confirmSignOut by remember { mutableStateOf(false) }
     val selectedCount = state.projects.count { it.selected && !it.archived }
     PlannorProfileCard(session.username, selectedCount)
     Button(onClick = onOpenProjects, modifier = Modifier.fillMaxWidth()) {
         Icon(painterResource(R.drawable.baseline_work_outline_24), contentDescription = null,
-            modifier = Modifier.padding(end = MaterialTheme.timnorSpacing.small).size(24.dp))
+            modifier = Modifier.padding(end = MaterialTheme.timnorSpacing.small).size(MaterialTheme.timnorDimensions.standardIcon))
         Text(stringResource(R.string.settings_projects_title))
     }
     OutlinedButton(onClick = onCreateTime, modifier = Modifier.fillMaxWidth()) {
@@ -118,16 +115,7 @@ private fun AccountDetails(session: PlannorSession, state: PlannorConnectionUiSt
         }
     }
     PlannorPrivacyDisclosure()
-    TextButton(onClick = { confirmSignOut = true }, enabled = !state.loading, modifier = Modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.plannor_sign_out), color = if (state.loading)
-            MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error)
-    }
-    if (confirmSignOut) {
-        AlertDialog(onDismissRequest = { confirmSignOut = false }, title = { Text(stringResource(R.string.plannor_sign_out)) },
-            text = { Text(stringResource(R.string.plannor_sign_out_confirmation)) },
-            confirmButton = { TextButton(onClick = { confirmSignOut = false; onSignOut() }) { Text(stringResource(R.string.plannor_sign_out)) } },
-            dismissButton = { TextButton(onClick = { confirmSignOut = false }) { Text(stringResource(R.string.plannor_import_cancel)) } })
-    }
+    PlannorDisconnectAction(!state.loading, onSignOut)
 }
 
 @Composable

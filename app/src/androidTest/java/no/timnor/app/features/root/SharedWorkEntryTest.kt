@@ -249,7 +249,7 @@ class SharedWorkEntryTest {
     }
 
     @Test
-    fun failedDeleteClosesEditorAndShowsStorageError() {
+    fun failedConfirmedDeleteKeepsEditorAndShowsStorageError() {
         val date = LocalDate(2026, 11, 10)
         val viewModel = TimnorHomeViewModel(WorkPersistence(date, failDelete = true), IdleStopwatch(), date)
         composeRule.setContent {
@@ -260,11 +260,16 @@ class SharedWorkEntryTest {
         }
         composeRule.waitUntil(5_000) { viewModel.state.value.works.isNotEmpty() }
         composeRule.onNodeWithTag("work-entry-1").performClick()
+        composeRule.onNodeWithTag("work-description").performScrollTo().performTextReplacement("unsaved draft")
         composeRule.onNodeWithTag("delete-work").performScrollTo().performClick()
+        composeRule.onNodeWithText("Slette registrering?").assertIsDisplayed()
+        composeRule.onNodeWithText("Slett").performClick()
 
         composeRule.waitUntil(5_000) { viewModel.state.value.error != null }
-        composeRule.onNodeWithTag("delete-work").assertDoesNotExist()
-        composeRule.onNodeWithText("Kunne ikke lagre endringene").assertIsDisplayed()
+        composeRule.onNodeWithTag("delete-work").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("work-entry-error").performScrollTo().assertIsDisplayed()
+        assertEquals(1, viewModel.state.value.works.size)
+        assertEquals("unsaved draft", viewModel.state.value.workDescription)
     }
 
     @Test

@@ -15,11 +15,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
+import no.timnor.app.shared.ui.theme.timnorDimensions
+import no.timnor.app.shared.ui.theme.timnorSpacing
 
 @Composable
 fun BottomBarItemView(
@@ -31,19 +31,18 @@ fun BottomBarItemView(
     val colors = MaterialTheme.colorScheme
 
     val contentColor = when {
-        selected && colors.surface.luminance() < 0.5f -> colors.primaryContainer
         selected -> colors.primary
         else -> colors.onSurfaceVariant
     }
 
     Column(
         modifier = modifier
-            .heightIn(min = 56.dp)
+            .heightIn(min = MaterialTheme.timnorDimensions.navigationItemMinHeight)
             .clip(MaterialTheme.shapes.medium)
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
             .padding(
-                horizontal = 4.dp,
-                vertical = 6.dp,
+                horizontal = MaterialTheme.timnorSpacing.extraSmall,
+                vertical = MaterialTheme.timnorSpacing.extraSmall,
             ),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
@@ -52,10 +51,10 @@ fun BottomBarItemView(
             imageVector = if (selected) item.activeIcon else item.icon,
             contentDescription = null,
             tint = contentColor,
-            modifier = Modifier.size(24.dp),
+            modifier = Modifier.size(MaterialTheme.timnorDimensions.standardIcon),
         )
 
-        Spacer(Modifier.height(3.dp))
+        Spacer(Modifier.height(MaterialTheme.timnorSpacing.extraSmall))
 
         Text(
             text = item.label,

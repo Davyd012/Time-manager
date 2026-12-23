@@ -27,3 +27,26 @@ Added three instrumentation cases for linked/no-add, 200% font wrapping and inde
 - Dialog prefers above, flips below, constrains its scrollable height, or uses safe-area centered fallback. Keyboard takes precedence; no auth/project action is triggered by tapping the scrim or spotlight.
 - Confirmed project-time metadata is emitted only by successful create-and-allocate / allocate-existing / allocation update responses, not empty refreshes, failures, private entry updates or deletes. The guidance adds no API calls.
 - Verification: standalone Compose overlay compiled with cached Compose Android 1.7.5 / Material3 1.3.1 (compile-only resource stubs); 7,960 placement cases passed using actual Kotlin. Normal Gradle 9.5 download failed with network unreachable. Native builds, UI test execution, live sync, and accessibility/device verification are pending.
+
+## Review 06: AGENTS.md alignment (2026-12-22)
+Base: `feature/timnor-migration` at `51d31221809a4c5dd9871f3708745c107bd58ef6`. All five earlier commits replayed on this base, which contains the complete instructions commit. Guidelines consulted: AGENTS.md, CAVEMAN.md, design-system, architecture, Compose, smaller composables, animations, testing, localization, system bars, migration platform builds and workers (no new scheduled work).
+
+| Earlier change | Alignment and regression checks |
+| --- | --- |
+| Account tab and keyboard | Retained typed Android routes and separate stack; extracted Android bottom navigation and shared account tab; theme-based nav dimensions and colors; consumed nested insets. No new backend requests. |
+| Sign-in and connected identity | Theme-based icon/touch/form-width metrics; default Material disabled colors; both languages; private use remains optional. Connected shared iOS account uses a keyed lazy list for projects/review rows. |
+| Project actions | Direct Material tertiary-container/on-tertiary-container pair for linked status (no custom color mixing); independent Add/Link/Edit, wrapping at large font; new project creation requires selected, available, non-archived, unlinked project. |
+| Spotlight | Split host, placement, renderer and card. Shape comes from MaterialTheme; scrim from colorScheme.scrim; highlight outline uses outline role. Named theme metrics, bounded safe area and arrow geometry. Preserved one-time dismissal, help reopening, and no navigation or submission from background tap. |
+| Drafts and deletion | Confirm dirty exits, direct clean exits; use latest dismissal callback; save project text selection through recreation; destructive confirmations use error role. Failed work deletion leaves the editor and unsaved draft intact instead of silently closing; shared disconnect now has one consistent confirmation. |
+| Sync | Explicit presentation phase, including busy before any result; only confirmed project-time writes can trigger the success hint, not empty checks, conflicts or pending writes. No retry or request added by presentation. |
+
+The shared module uses its existing Compose-runtime StateFlow collector where lifecycle-runtime-compose isn't configured; Android retains collectAsStateWithLifecycle. Existing migration architecture and API contracts are preserved outside the changed scope. The UI review does not establish production sign-in, iOS keyboard behavior, or real-device rendering.
+
+[Guideline-aligned mockups](previews/timnor-guidelines-review.html) illustrate the resulting token treatment, long/large text, confirmation, and spotlight. They intentionally are not native screenshots; prior HTML files show earlier design stages.
+
+Verification:
+- Standalone Kotlin/JVM: 10,601 assertions for actual draft-key, account sync/project eligibility, spotlight placement and shared navigation functions, with model definitions extracted unchanged from production source.
+- Cached Kotlin 2.0.20/Compose Android 1.7.5/Material3 1.3.1: partial source compilation of shared account, navigation bar, theme, spotlight and draft guard with compile-only resource/model dependencies. Does not validate the configured Kotlin 2.4.21/Compose 1.12.2 target.
+- Eight text/foreground color contrast checks across both themes meet 4.5:1; locale additions match and have no duplicate keys.
+- Added common unit tests and instrumentation cases for unavailable Add, synchronization loading, disconnect confirmation and work deletion preserving the draft after failure. Target instrumentation not executed.
+- Attempted documented Android acceptance command: `bash gradlew :shared:compileAndroidMain :shared:testAndroidHostTest :app:testDebugUnitTest :app:assembleDebug :app:compileDebugAndroidTestKotlin`. Gradle 9.5.0 distribution download failed with network unreachable before compilation; no debug APK produced. BuildShare not enqueued (AGENTS.md requires successful debug build first). Xcode and real-device QA unavailable. Do not treat this audit as release acceptance.

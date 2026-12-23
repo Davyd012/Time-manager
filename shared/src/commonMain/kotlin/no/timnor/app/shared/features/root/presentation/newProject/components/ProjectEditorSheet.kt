@@ -22,7 +22,7 @@ import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -57,8 +57,12 @@ internal fun ProjectEditorSheet(
     onSaveProject: ((Boolean) -> Unit) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var name by remember { mutableStateOf(TextFieldValue(state.projectName)) }
-    var description by remember { mutableStateOf(TextFieldValue(state.projectDescription)) }
+    var name by rememberSaveable(state.editingProjectId, stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(TextFieldValue(state.projectName))
+    }
+    var description by rememberSaveable(state.editingProjectId, stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(TextFieldValue(state.projectDescription))
+    }
     val exit = rememberDraftExitGuard(
         state.editingProjectId,
         draftKey(state.projectName, state.projectDescription, state.projectHourlyRate, state.projectWeekendRate,

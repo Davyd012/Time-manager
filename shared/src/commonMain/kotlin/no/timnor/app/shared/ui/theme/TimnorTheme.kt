@@ -102,7 +102,10 @@ fun TimnorTheme(
     darkTheme: Boolean,
     content: @Composable () -> Unit,
 ) {
-    CompositionLocalProvider(LocalTimnorSpacing provides TimnorSpacing()) {
+    CompositionLocalProvider(
+        LocalTimnorSpacing provides TimnorSpacing(),
+        LocalTimnorDimensions provides TimnorDimensions(),
+    ) {
         MaterialTheme(
             colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme,
             typography = TimnorTypography,

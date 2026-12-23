@@ -150,4 +150,5 @@
     <string name="plannor_retry_shared_time">Check / retry</string>
     <string name="home_tab">Home</string>
     <string name="stopwatch_tab">Stopwatch</string>
+    <string name="plannor_tab">Plannor</string>
 </resources>

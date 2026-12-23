@@ -1,6 +1,7 @@
 package no.timnor.app.shared.features.root.presentation.forms
 
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -16,22 +17,18 @@ import no.timnor.app.shared.generated.resources.draft_discard_title
 import no.timnor.app.shared.generated.resources.draft_keep_editing
 import org.jetbrains.compose.resources.stringResource
 
-// Length prefixes keep different field combinations distinct and are saveable across rotation.
-internal fun draftKey(vararg values: Any?): String = values.joinToString("") { value ->
-    value?.toString()?.let { "${it.length}:$it" } ?: "-:"
-}
-
 @Composable
 internal fun rememberDraftExitGuard(formId: Int?, draft: String, onClose: () -> Unit): DraftExitGuard {
     val baseline = rememberSaveable(formId) { draft }
     var confirm by rememberSaveable(formId) { mutableStateOf(false) }
     val dirty by rememberUpdatedState(baseline != draft)
+    val close by rememberUpdatedState(onClose)
     return DraftExitGuard(
-        requestClose = { if (dirty) confirm = true else onClose() },
+        requestClose = { if (dirty) confirm = true else close() },
         allowHide = { if (dirty) { confirm = true; false } else true },
         showConfirmation = confirm,
         keepEditing = { confirm = false },
-        discard = { confirm = false; onClose() },
+        discard = { confirm = false; close() },
     )
 }
 
@@ -51,6 +48,6 @@ internal fun DraftExitGuard.Confirmation() {
         title = { Text(stringResource(Res.string.draft_discard_title)) },
         text = { Text(stringResource(Res.string.draft_discard_body)) },
         dismissButton = { TextButton(onClick = keepEditing) { Text(stringResource(Res.string.draft_keep_editing)) } },
-        confirmButton = { TextButton(onClick = discard) { Text(stringResource(Res.string.draft_discard)) } },
+        confirmButton = { TextButton(onClick = discard) { Text(stringResource(Res.string.draft_discard), color = MaterialTheme.colorScheme.error) } },
     )
 }

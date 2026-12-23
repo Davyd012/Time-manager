@@ -19,12 +19,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
+import no.timnor.app.shared.ui.theme.timnorDimensions
 import no.timnor.app.shared.generated.resources.Res
 import no.timnor.app.shared.generated.resources.done
 import no.timnor.app.shared.generated.resources.edit
@@ -61,16 +59,13 @@ fun PlannorProjectActions(
     val colors = MaterialTheme.colorScheme
     val shape = MaterialTheme.shapes.small
     if (isLinked) {
-        val dark = colors.surface.luminance() < 0.5f
-        val badgeColor = lerp(colors.surfaceContainerLow, colors.tertiaryContainer, if (dark) 0.15f else 0.65f)
-        val badgeContent = if (dark) colors.tertiaryContainer else colors.onTertiaryContainer
         Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing.small),
             verticalAlignment = Alignment.CenterVertically) {
             Surface(modifier = Modifier.weight(1f).testTag("plannor-project-linked"),
-                shape = shape, color = badgeColor, contentColor = badgeContent) {
+                shape = shape, color = colors.tertiaryContainer, contentColor = colors.onTertiaryContainer) {
                 Row(Modifier.padding(horizontal = spacing.small, vertical = spacing.small),
                     horizontalArrangement = Arrangement.spacedBy(spacing.small), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(painterResource(Res.drawable.done), contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(painterResource(Res.drawable.done), contentDescription = null, modifier = Modifier.size(MaterialTheme.timnorDimensions.compactIcon))
                     Text(if (linkedName.isNullOrBlank()) stringResource(Res.string.plannor_project_linked_short)
                         else stringResource(Res.string.plannor_profile_linked_project, linkedName),
                         modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
@@ -79,8 +74,7 @@ fun PlannorProjectActions(
             Surface(shape = shape, color = colors.surfaceContainerHigh) {
                 IconButton(onClick = onOpenLink, enabled = enabled, modifier = Modifier.testTag("plannor-project-edit")) {
                     Icon(painterResource(Res.drawable.edit),
-                        contentDescription = stringResource(Res.string.plannor_project_edit_accessibility, projectName),
-                        tint = if (enabled) colors.primary else colors.onSurfaceVariant)
+                        contentDescription = stringResource(Res.string.plannor_project_edit_accessibility, projectName))
                 }
             }
         }
@@ -91,20 +85,20 @@ fun PlannorProjectActions(
             if (showAdd) {
                 val addDescription = stringResource(Res.string.plannor_project_add_accessibility, projectName)
                 Button(onClick = onAdd, enabled = enabled, shape = shape,
-                    modifier = Modifier.heightIn(min = 48.dp).testTag("plannor-project-add")
+                    modifier = Modifier.heightIn(min = MaterialTheme.timnorDimensions.minTouchTarget).testTag("plannor-project-add")
                         .semantics { contentDescription = addDescription },
                     contentPadding = PaddingValues(horizontal = spacing.medium, vertical = spacing.small)) {
-                    Icon(painterResource(Res.drawable.icon_add), null, modifier = Modifier.size(20.dp))
+                    Icon(painterResource(Res.drawable.icon_add), null, modifier = Modifier.size(MaterialTheme.timnorDimensions.mediumIcon))
                     Text(stringResource(Res.string.plannor_project_add_short),
                         modifier = Modifier.padding(start = spacing.small).weight(1f, fill = false))
                 }
             }
             val linkDescription = stringResource(Res.string.plannor_project_link_accessibility, projectName)
             OutlinedButton(onClick = onOpenLink, enabled = enabled, shape = shape,
-                modifier = Modifier.heightIn(min = 48.dp).testTag("plannor-project-link")
+                modifier = Modifier.heightIn(min = MaterialTheme.timnorDimensions.minTouchTarget).testTag("plannor-project-link")
                     .semantics { contentDescription = linkDescription },
                 contentPadding = PaddingValues(horizontal = spacing.medium, vertical = spacing.small)) {
-                Icon(painterResource(Res.drawable.plannor_link_24), null, modifier = Modifier.size(20.dp))
+                Icon(painterResource(Res.drawable.plannor_link_24), null, modifier = Modifier.size(MaterialTheme.timnorDimensions.mediumIcon))
                 Text(stringResource(Res.string.plannor_profile_link_project),
                     modifier = Modifier.padding(start = spacing.small).weight(1f, fill = false))
             }

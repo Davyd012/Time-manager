@@ -298,5 +298,5 @@ Ny måned, nye muligheter.</string>
         <item quantity="one">%d arbeidsoppføring</item>
         <item quantity="other">%d arbeidsoppføringer</item>
     </plurals>
-    <string name="plannor_tab" translatable="false">Plannor</string>
+    <string name="plannor_tab">Plannor</string>
 </resources>

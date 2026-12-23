@@ -218,4 +218,6 @@
     <string name="stopwatch_hint_title">Choose a project</string>
     <string name="stopwatch_hint_body">Tap the project field before starting. Use ⋯ in the list to edit a project.</string>
     <string name="work_form_close">Close</string>
+    <string name="plannor_account_sign_out_confirmation">Disconnect this account? Local data will be kept.</string>
+    <string name="plannor_account_sync_check_complete">Sync check complete</string>
 </resources>

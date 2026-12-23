@@ -22,21 +22,21 @@ class SpotlightPlacementTest {
             spotlightPlacement(30, 390, 150, 260, 12, 250, 210))
     }
     @Test fun variesHeightAndTargetAcrossHundredsOfLayouts() {
-        for (bottom in 300..1000 step 50) for (top in 40..bottom-60 step 40) {
-            val anchorBottom = top + 45
-            for (cardHeight in listOf(130, 230, 440, 720)) {
-                val p = spotlightPlacement(30, bottom, top, anchorBottom, 12, cardHeight, 210)
-                assertTrue(p.y in 30..bottom)
-                assertTrue(p.maxHeight in 0..bottom-30)
+        for (bottom in 240..1200 step 24) for (top in 30..bottom-50 step 28) {
+            val anchorBottom = top + 48
+            for (cardHeight in listOf(100, 220, 440, 800)) {
+                val p = spotlightPlacement(24, bottom, top, anchorBottom, 16, cardHeight, 208)
+                assertTrue(p.y in 24..bottom)
+                assertTrue(p.maxHeight in 0..bottom-24)
                 val actualHeight = minOf(cardHeight, p.maxHeight)
                 val y = when (p.side) {
-                    SpotlightSide.Above -> top - 12 - actualHeight
+                    SpotlightSide.Above -> top - 16 - actualHeight
                     SpotlightSide.Below -> p.y
-                    SpotlightSide.SafeCenter -> 30 + (bottom - 30 - actualHeight) / 2
+                    SpotlightSide.SafeCenter -> 24 + (bottom - 24 - actualHeight) / 2
                 }
-                assertTrue(y >= 30 && y + actualHeight <= bottom)
-                if (p.side == SpotlightSide.Above) assertTrue(y + actualHeight <= top - 12)
-                if (p.side == SpotlightSide.Below) assertTrue(y >= anchorBottom + 12)
+                assertTrue(y >= 24 && y + actualHeight <= bottom)
+                if (p.side == SpotlightSide.Above) assertTrue(y + actualHeight <= top - 16)
+                if (p.side == SpotlightSide.Below) assertTrue(y >= anchorBottom + 16)
             }
         }
     }

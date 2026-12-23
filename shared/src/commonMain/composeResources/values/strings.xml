@@ -339,4 +339,6 @@
     <string name="stopwatch_hint_title">Velg prosjekt</string>
     <string name="stopwatch_hint_body">Trykk på prosjektfeltet før du starter. Bruk ⋯ i listen for å redigere et prosjekt.</string>
     <string name="work_form_close">Lukk</string>
+    <string name="plannor_account_sign_out_confirmation">Koble fra kontoen? Lokale data blir beholdt.</string>
+    <string name="plannor_account_sync_check_complete">Synkroniseringssjekk fullført</string>
 </resources>
