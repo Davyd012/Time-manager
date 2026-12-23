@@ -62,6 +62,17 @@ class SharedAppNavigationStateTest {
     }
 
     @Test
+    fun plannorTabRestoresTheHomeRouteAndBackReturnsToIt() {
+        val state = SharedAppNavigationState().openHomeRoute(SharedHomeRoute.Backup)
+        val account = state.selectTab(SharedAppTab.Plannor)
+        assertEquals(SharedAppDestination.Plannor, account.destination)
+        assertEquals(SharedAppDestination.Backup, account.selectTab(SharedAppTab.Home).destination)
+        assertEquals(SharedAppDestination.Backup, account.onPlatformBack()?.destination)
+        assertEquals(SharedAppDestination.Plannor, account.selectTab(SharedAppTab.Stopwatch)
+            .selectTab(SharedAppTab.Plannor).destination)
+    }
+
+    @Test
     fun navigationContentAlphaMatchesLegacySelectedAndUnselectedStates() {
         assertEquals(1f, sharedNavigationContentAlpha(selected = true))
         assertEquals(0.55f, sharedNavigationContentAlpha(selected = false))

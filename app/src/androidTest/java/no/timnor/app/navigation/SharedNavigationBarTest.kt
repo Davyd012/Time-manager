@@ -44,5 +44,11 @@ class SharedNavigationBarTest {
         stopwatchTab.performClick()
         composeRule.runOnIdle { assertTrue(selectedTab == SharedAppTab.Stopwatch) }
         stopwatchTab.assertIsSelected()
+        val plannorTab = composeRule.onNodeWithText("Plannor")
+        plannorTab.assertIsNotSelected()
+        plannorTab.performClick()
+        composeRule.runOnIdle { assertTrue(selectedTab == SharedAppTab.Plannor) }
+        plannorTab.assertIsSelected()
+        stopwatchTab.assertIsNotSelected()
     }
 }

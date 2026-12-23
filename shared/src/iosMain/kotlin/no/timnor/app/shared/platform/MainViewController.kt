@@ -8,6 +8,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.window.ComposeUIViewController
+import androidx.compose.ui.uikit.OnFocusBehavior
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 import no.timnor.app.shared.data.persistence.createTimnorPersistence
@@ -37,11 +38,11 @@ import no.timnor.app.shared.domain.time.utcLocalDateTimeFromEpochSeconds
 import no.timnor.app.shared.features.shared_hours.domain.ProjectTimeAllocation
 import no.timnor.app.shared.features.shared_hours.domain.PersonalTimeEntry
 
-@OptIn(ExperimentalEncodingApi::class)
+@OptIn(ExperimentalEncodingApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
 fun MainViewController(
     documentHandler: IosTimnorDocumentEffectHandler,
     sessionStorage: PlannorSessionStorage,
-): UIViewController = ComposeUIViewController {
+): UIViewController = ComposeUIViewController(configure = { onFocusBehavior = OnFocusBehavior.DoNothing }) {
     val persistence = remember { createTimnorPersistence(sessionStorage) }
     val sharedHoursRecords = persistence as SharedHoursRecordStorage
     val plannorApi = remember { PlannorApi(sessionStorage, sharedHoursRecords) }
@@ -122,7 +123,7 @@ fun MainViewController(
         TimnorApp(
             viewModel = viewModel,
             settingsViewModel = settingsViewModel,
-            additionalSettingsContent = {
+            accountContent = {
                 PlannorAccountSection(
                     state = plannorState,
                     onIdentifierChange = plannorViewModel::setIdentifier,

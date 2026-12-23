@@ -31,6 +31,8 @@ import no.timnor.app.shared.generated.resources.Res
 import no.timnor.app.shared.generated.resources.clock_outline
 import no.timnor.app.shared.generated.resources.home_outline
 import no.timnor.app.shared.generated.resources.home_tab
+import no.timnor.app.shared.generated.resources.plannor_tab
+import no.timnor.app.shared.generated.resources.plannor_link_24
 import no.timnor.app.shared.generated.resources.stopwatch_title
 import no.timnor.app.shared.ui.theme.timnorSpacing
 import org.jetbrains.compose.resources.DrawableResource
@@ -48,6 +50,7 @@ fun SharedNavigationBar(
     val items = listOf(
         NavigationItem(SharedAppTab.Home, stringResource(Res.string.home_tab), Res.drawable.home_outline),
         NavigationItem(SharedAppTab.Stopwatch, stringResource(Res.string.stopwatch_title), Res.drawable.clock_outline),
+        NavigationItem(SharedAppTab.Plannor, stringResource(Res.string.plannor_tab), Res.drawable.plannor_link_24),
     )
 
     Surface(

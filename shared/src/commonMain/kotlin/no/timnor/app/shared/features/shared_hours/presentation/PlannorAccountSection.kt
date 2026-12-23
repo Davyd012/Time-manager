@@ -27,20 +27,15 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import no.timnor.app.shared.features.shared_hours.domain.PlannorAccountUiState
 import no.timnor.app.shared.generated.resources.Res
-import no.timnor.app.shared.generated.resources.plannor_account_connect
 import no.timnor.app.shared.generated.resources.plannor_account_connected
 import no.timnor.app.shared.generated.resources.plannor_account_context
-import no.timnor.app.shared.generated.resources.plannor_account_error
-import no.timnor.app.shared.generated.resources.plannor_account_identifier
 import no.timnor.app.shared.generated.resources.plannor_account_link_local
 import no.timnor.app.shared.generated.resources.plannor_account_no_link
-import no.timnor.app.shared.generated.resources.plannor_account_password
 import no.timnor.app.shared.generated.resources.plannor_account_private_hours
 import no.timnor.app.shared.generated.resources.plannor_account_projects
 import no.timnor.app.shared.generated.resources.plannor_account_add_project
 import no.timnor.app.shared.generated.resources.plannor_account_refresh
 import no.timnor.app.shared.generated.resources.plannor_account_sign_out
-import no.timnor.app.shared.generated.resources.plannor_account_title
 import no.timnor.app.shared.generated.resources.plannor_account_error_credentials
 import no.timnor.app.shared.generated.resources.plannor_account_error_network
 import no.timnor.app.shared.generated.resources.plannor_account_error_server
@@ -98,47 +93,44 @@ fun PlannorAccountSection(
     onResolveSharedWork: (Int, SharedWorkResolution) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val errorMessage = state.error?.let { error ->
+        stringResource(
+                    when (error) {
+                        no.timnor.app.core.repository.PlannorConnectionFailure.CREDENTIALS_OR_ACCOUNT,
+                        no.timnor.app.core.repository.PlannorConnectionFailure.SESSION_EXPIRED -> Res.string.plannor_account_error_credentials
+                        no.timnor.app.core.repository.PlannorConnectionFailure.RATE_LIMITED -> Res.string.plannor_account_error_rate_limited
+                        no.timnor.app.core.repository.PlannorConnectionFailure.SERVER -> Res.string.plannor_account_error_server
+                        no.timnor.app.core.repository.PlannorConnectionFailure.STORAGE -> Res.string.plannor_account_error_storage
+                        no.timnor.app.core.repository.PlannorConnectionFailure.NETWORK -> Res.string.plannor_account_error_network
+                    },
+                )
+    }
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.timnorSpacing.small),
     ) {
-        Text(stringResource(Res.string.plannor_account_title), style = MaterialTheme.typography.titleMedium)
-        Text(
-            stringResource(Res.string.plannor_account_private_hours),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
         if (state.session == null) {
-            OutlinedTextField(
-                value = state.identifier,
-                onValueChange = onIdentifierChange,
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(Res.string.plannor_account_identifier)) },
-                singleLine = true,
-                enabled = !state.loading,
-            )
-            OutlinedTextField(
-                value = state.password,
-                onValueChange = onPasswordChange,
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(Res.string.plannor_account_password)) },
-                singleLine = true,
-                enabled = !state.loading,
-                visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
-            )
-            Button(onClick = onSignIn, enabled = !state.loading, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(Res.string.plannor_account_connect))
-            }
+            PlannorSignInForm(state.identifier, state.password, state.loading,
+                onIdentifierChange, onPasswordChange, onSignIn, errorMessage)
         } else {
-            Text(
-                stringResource(Res.string.plannor_account_connected, state.session.username),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.timnorSpacing.small)) {
-                OutlinedButton(onClick = onRefresh, enabled = !state.loading) {
+            androidx.compose.material3.Surface(
+                modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+            ) {
+                Column(Modifier.padding(MaterialTheme.timnorSpacing.medium),
+                    verticalArrangement = Arrangement.spacedBy(MaterialTheme.timnorSpacing.small)) {
+                    Text(stringResource(Res.string.plannor_account_connected, state.session.username),
+                        style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(Res.string.plannor_account_private_hours),
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            if (state.loading) CircularProgressIndicator()
+            Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.timnorSpacing.extraSmall)) {
+                OutlinedButton(onClick = onRefresh, enabled = !state.loading, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(Res.string.plannor_account_refresh))
                 }
-                TextButton(onClick = onSignOut, enabled = !state.loading) {
+                TextButton(onClick = onSignOut, enabled = !state.loading, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(Res.string.plannor_account_sign_out))
                 }
             }
@@ -184,23 +176,8 @@ fun PlannorAccountSection(
                 )
             }
         }
-        state.error?.let { error ->
-            val errorLabel = stringResource(Res.string.plannor_account_error)
-            Text(
-                stringResource(
-                    when (error) {
-                        no.timnor.app.core.repository.PlannorConnectionFailure.CREDENTIALS_OR_ACCOUNT,
-                        no.timnor.app.core.repository.PlannorConnectionFailure.SESSION_EXPIRED -> Res.string.plannor_account_error_credentials
-                        no.timnor.app.core.repository.PlannorConnectionFailure.RATE_LIMITED -> Res.string.plannor_account_error_rate_limited
-                        no.timnor.app.core.repository.PlannorConnectionFailure.SERVER -> Res.string.plannor_account_error_server
-                        no.timnor.app.core.repository.PlannorConnectionFailure.STORAGE -> Res.string.plannor_account_error_storage
-                        no.timnor.app.core.repository.PlannorConnectionFailure.NETWORK -> Res.string.plannor_account_error_network
-                    },
-                ),
-                modifier = Modifier.semantics { contentDescription = errorLabel },
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodyMedium,
-            )
+        if (state.session != null) errorMessage?.let {
+            Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

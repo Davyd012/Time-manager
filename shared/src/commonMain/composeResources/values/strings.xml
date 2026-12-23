@@ -297,4 +297,9 @@
     <string name="work_period_no_regular_days">Prosjektet har ingen arbeidsdager i denne perioden.</string>
     <string name="work_copy_to_today">Kopier timer til i dag</string>
     <string name="work_copy_success">Timene er kopiert til i dag.</string>
+    <string name="plannor_tab">Plannor</string>
+    <string name="plannor_sign_in_heading">Koble til arbeidsområdet ditt</string>
+    <string name="plannor_sign_in_description">Bruk Plannor-kontoen din for å velge prosjekter og dele arbeidstimer. Du kan også bruke Timnor uten konto.</string>
+    <string name="plannor_show_password">Vis passord</string>
+    <string name="plannor_hide_password">Skjul passord</string>
 </resources>

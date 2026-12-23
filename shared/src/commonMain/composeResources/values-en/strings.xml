@@ -176,4 +176,9 @@
     <string name="work_period_no_regular_days">This project has no scheduled workdays in this period.</string>
     <string name="work_copy_to_today">Copy hours to today</string>
     <string name="work_copy_success">Hours copied to Today.</string>
+    <string name="plannor_tab">Plannor</string>
+    <string name="plannor_sign_in_heading">Connect your workspace</string>
+    <string name="plannor_sign_in_description">Use your Plannor account to choose projects and share working hours. You can also use Timnor without an account.</string>
+    <string name="plannor_show_password">Show password</string>
+    <string name="plannor_hide_password">Hide password</string>
 </resources>

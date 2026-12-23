@@ -60,8 +60,9 @@ fun PlannorConnectionSection(
             )
             destination == PlannorSettingsDestination.CreateTime -> CreateSharedTimeForm(state, viewModel)
         }
-        if (state.loading) CircularProgressIndicator()
-        state.error?.let { error ->
+        val signingIn = destination == PlannorSettingsDestination.Account && session == null
+        if (state.loading && !signingIn) CircularProgressIndicator()
+        if (!signingIn) state.error?.let { error ->
             Text(stringResource(error.toStringResource()), color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodyMedium)
         }
@@ -77,17 +78,12 @@ fun PlannorConnectionSection(
 
 @Composable
 private fun SignInForm(state: PlannorConnectionUiState, viewModel: PlannorConnectionViewModel) {
-    Text(stringResource(R.string.plannor_connection_private), style = MaterialTheme.typography.bodyMedium)
-    OutlinedTextField(value = state.identifier, onValueChange = viewModel::setIdentifier,
-        label = { Text(stringResource(R.string.plannor_identifier)) }, enabled = !state.loading,
-        singleLine = true, modifier = Modifier.fillMaxWidth())
-    OutlinedTextField(value = state.password, onValueChange = viewModel::setPassword,
-        label = { Text(stringResource(R.string.plannor_password)) }, enabled = !state.loading,
-        singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
-    Button(onClick = viewModel::signIn, enabled = !state.loading && state.identifier.isNotBlank() && state.password.isNotEmpty(),
-        colors = ButtonDefaults.buttonColors(disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant),
-        modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.plannor_connect)) }
+    no.timnor.app.shared.features.shared_hours.presentation.PlannorSignInForm(
+        identifier = state.identifier, password = state.password, loading = state.loading,
+        onIdentifierChange = viewModel::setIdentifier, onPasswordChange = viewModel::setPassword,
+        onSignIn = viewModel::signIn,
+        errorMessage = state.error?.let { stringResource(it.toStringResource()) },
+    )
 }
 
 @Composable

@@ -35,6 +35,8 @@ struct TimnorContentView: View {
             sessionStorage: IosPlannorSessionStorage(),
         )
         .ignoresSafeArea(.container)
+        // Compose owns keyboard insets. Avoid a second, SwiftUI keyboard resize.
+        .ignoresSafeArea(.keyboard, edges: .bottom)
         .onChange(of: scenePhase) { phase in
             if phase == .active {
                 IosPlannorSyncBridge.shared.retrySync()
