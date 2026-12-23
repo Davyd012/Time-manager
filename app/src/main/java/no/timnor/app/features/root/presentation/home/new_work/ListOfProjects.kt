@@ -1,6 +1,5 @@
 package no.timnor.app.features.root.presentation.home.new_work
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -14,7 +13,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
@@ -40,24 +38,8 @@ fun ListOfProjects(
         projects.forEach { project ->
             val isSelected = project.id in selectedProjects
 
-            val containerColor by animateColorAsState(
-                targetValue = if (isSelected) {
-                    colors.primaryContainer
-                } else {
-                    colors.primary
-                },
-                label = "projectContainerColor",
-            )
-
-            val contentColor by animateColorAsState(
-                targetValue = if (isSelected) {
-                    colors.onPrimaryContainer
-                } else {
-                    colors.onSurface
-                },
-                label = "projectContentColor",
-            )
-
+            val containerColor = if (isSelected) colors.primaryContainer else colors.surface
+            val contentColor = if (isSelected) colors.onPrimaryContainer else colors.onSurface
             Surface(
                 onClick = { selectProject(project.id) },
                 shape = MaterialTheme.shapes.small,
@@ -68,7 +50,7 @@ fun ListOfProjects(
                 } else {
                     BorderStroke(
                         width = 1.dp,
-                        color = colors.onSurface.copy(alpha = .25f),
+                        color = colors.outline,
                     )
                 },
             ) {

@@ -51,8 +51,8 @@ private val DarkColorScheme = darkColorScheme(
 
 private val LightColorScheme = lightColorScheme(
     primary = Color(0xFF5F5636),
-    secondary = Color(0xFF635E4E),
-    tertiary = Color(0xFF596244),
+    secondary = Color(0xFF5C5747),
+    tertiary = Color(0xFF535C3F),
     onPrimary = Color(0xFFFFFFFF),
     onSecondary = Color(0xFFFFFFFF),
     onTertiary = Color(0xFFFFFFFF),
@@ -74,7 +74,7 @@ private val LightColorScheme = lightColorScheme(
     surfaceContainerHighest = Color(0xFFDCD6CE),
     onSurface = Color(0xFF1D1B18),
     onSurfaceVariant = Color(0xFF4A473C),
-    outline = Color(0xFF7B776B),
+    outline = Color(0xFF746F63),
     outlineVariant = Color(0xFFCCC6B8),
     error = Color(0xFFB01919),
     onError = Color(0xFFFFFFFF),
@@ -85,6 +85,8 @@ private val LightColorScheme = lightColorScheme(
     inversePrimary = Color(0xFFD3C69D),
     scrim = Color(0xFF000000),
 )
+
+internal fun timnorColorScheme(darkTheme: Boolean) = if (darkTheme) DarkColorScheme else LightColorScheme
 
 private val TimnorTypography = Typography(
     bodyLarge = TextStyle(
@@ -107,7 +109,7 @@ fun TimnorTheme(
         LocalTimnorDimensions provides TimnorDimensions(),
     ) {
         MaterialTheme(
-            colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme,
+            colorScheme = timnorColorScheme(darkTheme),
             typography = TimnorTypography,
             content = content,
         )

@@ -298,7 +298,11 @@ private fun MorphCalendarDateCell(
             monthStyle && !inMonth -> colors.onSurfaceVariant
             else -> colors.onSurface
         },
-        border = if (isToday && !selected) BorderStroke(1.dp, colors.outline) else null,
+        border = when {
+            selected -> BorderStroke(1.dp, colors.onPrimaryContainer)
+            isToday -> BorderStroke(1.dp, colors.outline)
+            else -> null
+        },
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {

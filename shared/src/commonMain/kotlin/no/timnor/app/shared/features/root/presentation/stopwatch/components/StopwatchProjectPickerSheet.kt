@@ -167,12 +167,16 @@ private fun StopwatchProjectRow(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
+    val colors = MaterialTheme.colorScheme
+    val background = if (selected) colors.primaryContainer else colors.surface
+    val foreground = if (selected) colors.onPrimaryContainer else colors.onSurface
+    val metadataColor = if (selected) foreground else colors.onSurfaceVariant
     val actionsLabel = stringResource(Res.string.stopwatch_project_actions, project.name)
     var actionsOpen by remember(project.id) { mutableStateOf(false) }
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-        contentColor = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+        color = background,
+        contentColor = foreground,
         shape = MaterialTheme.shapes.small,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -180,8 +184,8 @@ private fun StopwatchProjectRow(
                 onClick = onSelect,
                 modifier = Modifier.weight(1f).testTag("stopwatch-project-${project.id}")
                     .semantics { this.selected = selected },
-                color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-                contentColor = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                color = background,
+                contentColor = foreground,
             ) {
                 Row(
                     Modifier.padding(MaterialTheme.timnorSpacing.medium),
@@ -194,7 +198,7 @@ private fun StopwatchProjectRow(
                         ProjectHourlyRateLabel(project.hourlyRateOre)
                         linkedPlannorProjectName?.let {
                             Text(stringResource(Res.string.plannor_linked_project_label, it),
-                                style = MaterialTheme.typography.bodySmall)
+                                style = MaterialTheme.typography.bodySmall, color = metadataColor)
                         }
                         sharedWorkIndicator?.let { SharedWorkSyncLabel(it) }
                     }

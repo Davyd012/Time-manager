@@ -1,11 +1,11 @@
 package no.timnor.app.shared.features.month_view.presentation.components
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -116,18 +116,10 @@ internal fun MonthViewHeader(
                         } else snap(),
                         label = "monthViewDayCellScale",
                     )
-                    val containerColor by animateColorAsState(
-                        targetValue = if (selected) MaterialTheme.colorScheme.primaryContainer
-                        else MaterialTheme.colorScheme.surfaceContainerHigh,
-                        animationSpec = if (animationsEnabled) tween(160) else snap(),
-                        label = "monthViewDayCellContainerColor",
-                    )
-                    val contentColor by animateColorAsState(
-                        targetValue = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
-                        else MaterialTheme.colorScheme.onSurface,
-                        animationSpec = if (animationsEnabled) tween(160) else snap(),
-                        label = "monthViewDayCellContentColor",
-                    )
+                    // Keep both colors synchronized; dark/light opposing tones must not crossfade.
+                    val colors = MaterialTheme.colorScheme
+                    val containerColor = if (selected) colors.primaryContainer else colors.surfaceContainerHigh
+                    val contentColor = if (selected) colors.onPrimaryContainer else colors.onSurface
                     Surface(
                         onClick = { onSelectDate(date) },
                         modifier = Modifier
@@ -137,6 +129,7 @@ internal fun MonthViewHeader(
                         interactionSource = interactionSource,
                         color = containerColor,
                         contentColor = contentColor,
+                        border = if (selected) BorderStroke(1.dp, colors.onPrimaryContainer) else null,
                         shape = MaterialTheme.shapes.medium,
                     ) {
                         Column(
