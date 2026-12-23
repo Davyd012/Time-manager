@@ -35,8 +35,14 @@ import kotlinx.coroutines.delay
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 
+import no.timnor.app.shared.generated.resources.home_hint_title
+import no.timnor.app.shared.generated.resources.home_hint_body
+import no.timnor.app.shared.generated.resources.stopwatch_hint_title
+import no.timnor.app.shared.generated.resources.stopwatch_hint_body
+
 enum class PlannorHint(val key: String) {
     SignIn("sign-in-v1"), ProjectActions("project-actions-v1"), Sync("project-sync-v1"),
+    HomeHours("home-hours-v1"), StopwatchProject("stopwatch-project-v1"),
 }
 
 internal data class SpotlightAnchor(
@@ -111,6 +117,8 @@ private fun PlannorHint.title(): String = stringResource(when (this) {
     PlannorHint.SignIn -> Res.string.plannor_hint_sign_in_title
     PlannorHint.ProjectActions -> Res.string.plannor_hint_projects_title
     PlannorHint.Sync -> Res.string.plannor_hint_sync_title
+    PlannorHint.HomeHours -> Res.string.home_hint_title
+    PlannorHint.StopwatchProject -> Res.string.stopwatch_hint_title
 })
 
 @Composable
@@ -118,6 +126,8 @@ private fun PlannorHint.body(): String = stringResource(when (this) {
     PlannorHint.SignIn -> Res.string.plannor_hint_sign_in_body
     PlannorHint.ProjectActions -> Res.string.plannor_hint_projects_body
     PlannorHint.Sync -> Res.string.plannor_hint_sync_body
+    PlannorHint.HomeHours -> Res.string.home_hint_body
+    PlannorHint.StopwatchProject -> Res.string.stopwatch_hint_body
 })
 
 /** Reopen guidance without resetting any dismissal or modifying account/project data. */

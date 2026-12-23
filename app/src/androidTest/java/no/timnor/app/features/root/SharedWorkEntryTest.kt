@@ -131,6 +131,8 @@ class SharedWorkEntryTest {
             .assertWidthIsEqualTo(56.dp)
             .assertHeightIsEqualTo(56.dp)
         composeRule.onNodeWithTag("delete-work").performScrollTo().performClick()
+        composeRule.onNodeWithText("Slette registrering?").assertIsDisplayed()
+        composeRule.onNodeWithText("Slett").performClick()
         composeRule.waitUntil(5_000) { viewModel.state.value.works.isEmpty() }
         composeRule.onNodeWithTag("delete-work").assertDoesNotExist()
     }
@@ -263,6 +265,29 @@ class SharedWorkEntryTest {
         composeRule.waitUntil(5_000) { viewModel.state.value.error != null }
         composeRule.onNodeWithTag("delete-work").assertDoesNotExist()
         composeRule.onNodeWithText("Kunne ikke lagre endringene").assertIsDisplayed()
+    }
+
+    @Test
+    fun closingChangedWorkCanKeepEditingOrDiscardWithoutSaving() {
+        val date = LocalDate(2026, 11, 10)
+        val viewModel = TimnorHomeViewModel(WorkPersistence(date), IdleStopwatch(), date)
+        composeRule.setContent {
+            val state by viewModel.state.collectAsState()
+            TimnorTheme(darkTheme = false) {
+                TimnorHomeScreen(state = state, viewModel = viewModel, homeReselectionCount = 0, onMonthView = {})
+            }
+        }
+        composeRule.waitUntil(5_000) { viewModel.state.value.works.isNotEmpty() }
+        val original = viewModel.state.value.works.single().description
+        composeRule.onNodeWithTag("work-entry-1").performClick()
+        composeRule.onNodeWithTag("work-description").performScrollTo().performTextReplacement("Not saved")
+        composeRule.onNodeWithText("Lukk").performScrollTo().performClick()
+        composeRule.onNodeWithText("Fortsett å redigere").performClick()
+        assertEquals("Not saved", viewModel.state.value.workDescription)
+        composeRule.onNodeWithText("Lukk").performScrollTo().performClick()
+        composeRule.onNodeWithText("Forkast").performClick()
+        composeRule.onNodeWithTag("save-work").assertDoesNotExist()
+        assertEquals(original, viewModel.state.value.works.single().description)
     }
 
     @Test

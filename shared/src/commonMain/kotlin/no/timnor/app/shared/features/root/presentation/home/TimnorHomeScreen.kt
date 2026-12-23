@@ -187,6 +187,7 @@ fun TimnorHomeScreen(
                 expansionProgress = calendarProgress,
                 visibilityProgress = ((calendarProgress - 0.4f) / 0.15f).coerceIn(0f, 1f),
                 canAddWork = projects.isNotEmpty(),
+                showHoursHint = !showWorkEditor,
                 onToggleCalendar = { settleCalendarExpansion(calendarProgress < 0.5f) },
                 onSettings = onSettings,
                 onExport = onExportSpreadsheet?.let { { showExportDialog = true } },

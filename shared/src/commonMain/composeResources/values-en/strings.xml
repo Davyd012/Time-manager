@@ -206,4 +206,16 @@
     <string name="plannor_hint_help">Show guidance</string>
     <string name="plannor_hint_close">Close guidance</string>
     <string name="plannor_hint_done">Done</string>
+    <string name="draft_discard_title">Discard changes?</string>
+    <string name="draft_discard_body">Changes you made in this form will not be saved.</string>
+    <string name="draft_discard">Discard</string>
+    <string name="draft_keep_editing">Keep editing</string>
+    <string name="stopwatch_project_actions">Actions for %1$s</string>
+    <string name="stopwatch_delete_named">Delete “%1$s”? Recorded hours are kept.</string>
+    <string name="work_entry_help">Choose a project and date. Enter a duration or end time, then tap Save.</string>
+    <string name="home_hint_title">Log hours</string>
+    <string name="home_hint_body">Tap + to log hours manually for the selected date.</string>
+    <string name="stopwatch_hint_title">Choose a project</string>
+    <string name="stopwatch_hint_body">Tap the project field before starting. Use ⋯ in the list to edit a project.</string>
+    <string name="work_form_close">Close</string>
 </resources>

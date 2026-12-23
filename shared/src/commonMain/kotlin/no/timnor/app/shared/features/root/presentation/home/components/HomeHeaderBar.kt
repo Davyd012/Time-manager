@@ -1,5 +1,7 @@
 package no.timnor.app.shared.features.root.presentation.home.components
 
+import no.timnor.app.shared.features.shared_hours.presentation.PlannorHint
+import no.timnor.app.shared.features.shared_hours.presentation.plannorHintAnchor
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -63,6 +65,7 @@ internal fun HomeHeaderBar(
     onExport: (() -> Unit)?,
     onAddWork: () -> Unit,
     modifier: Modifier = Modifier,
+    showHoursHint: Boolean = true,
 ) {
     val weekday = stringResource(
         when (selectedDate.dayOfWeek) {
@@ -135,6 +138,7 @@ internal fun HomeHeaderBar(
         FilledTonalIconButton(
             onClick = onAddWork,
             enabled = canAddWork,
+            modifier = plannorHintAnchor(PlannorHint.HomeHours, enabled = canAddWork && showHoursHint),
             colors = IconButtonDefaults.filledTonalIconButtonColors(
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,

@@ -1,5 +1,8 @@
 package no.timnor.app.shared.features.root.presentation.newProject.components
 
+import no.timnor.app.shared.features.root.presentation.forms.Confirmation
+import no.timnor.app.shared.features.root.presentation.forms.draftKey
+import no.timnor.app.shared.features.root.presentation.forms.rememberDraftExitGuard
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -56,12 +59,19 @@ internal fun ProjectEditorSheet(
 ) {
     var name by remember { mutableStateOf(TextFieldValue(state.projectName)) }
     var description by remember { mutableStateOf(TextFieldValue(state.projectDescription)) }
+    val exit = rememberDraftExitGuard(
+        state.editingProjectId,
+        draftKey(state.projectName, state.projectDescription, state.projectHourlyRate, state.projectWeekendRate,
+            state.projectWeeklySchedule.days.entries.sortedBy { it.key }),
+        onDismiss,
+    )
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
+        onDismissRequest = exit.requestClose,
         modifier = Modifier.testTag("project-editor"),
         sheetState = rememberBottomSheetState(
             initialValue = SheetValue.Hidden,
             enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+            confirmValueChange = { it != SheetValue.Hidden || exit.allowHide() },
         ),
         dragHandle = null,
         shape = MaterialTheme.shapes.extraLarge,
@@ -138,10 +148,11 @@ internal fun ProjectEditorSheet(
             ProjectEditorActions(
                 editing = state.editingProjectId != null,
                 onSave = { onSaveProject { saved -> if (saved) onDismiss() } },
-                onDismiss = onDismiss,
+                onDismiss = exit.requestClose,
             )
         }
     }
+    exit.Confirmation()
 }
 
 @Composable

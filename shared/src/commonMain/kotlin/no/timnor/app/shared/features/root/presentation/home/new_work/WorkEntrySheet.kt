@@ -1,6 +1,13 @@
 package no.timnor.app.shared.features.root.presentation.home.new_work
 
 import no.timnor.app.shared.generated.resources.invalid_hourly_rate
+import no.timnor.app.shared.features.root.presentation.forms.Confirmation
+import no.timnor.app.shared.features.root.presentation.forms.draftKey
+import no.timnor.app.shared.features.root.presentation.forms.rememberDraftExitGuard
+import androidx.compose.material3.SheetValue
+import no.timnor.app.shared.generated.resources.work_form_close
+import no.timnor.app.shared.generated.resources.delete_work_confirmation
+import no.timnor.app.shared.generated.resources.work_entry_help
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -70,9 +77,10 @@ internal fun WorkEntrySheet(
     onDismiss: () -> Unit,
     showDragHandle: Boolean,
 ) {
-    var confirmSharedDeletion by remember(state.editingWorkId) { mutableStateOf(false) }
+    var confirmDeletion by remember(state.editingWorkId) { mutableStateOf(false) }
     var showProjectEditor by remember { mutableStateOf(false) }
     var showDurationPicker by rememberSaveable { mutableStateOf(false) }
+    val isSharedWork = state.editingWorkId?.let { it in state.sharedWorkIds } == true
     fun delete(confirmed: Boolean) {
         onCancel()
         onDelete(confirmed) { _ -> }
@@ -84,8 +92,17 @@ internal fun WorkEntrySheet(
         runCatching { LocalTime.parse(state.workStartTime) }.isSuccess &&
         manualWorkDurationSeconds(state.workHours.toIntOrNull(), state.workMinutes.toIntOrNull()) != null
 
+    val exit = rememberDraftExitGuard(
+        state.editingWorkId,
+        draftKey(state.workDate, state.workStartTime, state.workEndTime, state.workHours, state.workMinutes,
+            state.workDescription, selectedProjectId, state.selectedPlannorTaskId),
+        onDismiss,
+    )
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
+        onDismissRequest = exit.requestClose,
+        sheetState = rememberModalBottomSheetState(
+            confirmValueChange = { it != SheetValue.Hidden || exit.allowHide() },
+        ),
         dragHandle = if (showDragHandle) {
             { BottomSheetDefaults.DragHandle(modifier = Modifier.testTag(WORK_ENTRY_DRAG_HANDLE_TAG)) }
         } else {
@@ -98,6 +115,16 @@ internal fun WorkEntrySheet(
                 .padding(horizontal = MaterialTheme.timnorSpacing.medium, vertical = MaterialTheme.timnorSpacing.small),
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.timnorSpacing.medium),
         ) {
+            TextButton(onClick = exit.requestClose, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(Res.string.work_form_close))
+            }
+            if (state.editingWorkId == null) {
+                Text(
+                    stringResource(Res.string.work_entry_help),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             WorkEntrySection(
                 projects = state.projects,
                 linkedPlannorProjectNames = linkedPlannorProjectNames,
@@ -122,10 +149,7 @@ internal fun WorkEntrySheet(
                 isEditing = state.editingWorkId != null,
                 canSave = canSave,
                 onSave = onSubmit,
-                onDelete = {
-                    if (state.editingWorkId?.let { it in state.sharedWorkIds } == true) confirmSharedDeletion = true
-                    else delete(false)
-                },
+                onDelete = { confirmDeletion = true },
                 onSubmitPeriod = onSubmitPeriod,
                 onOpenDurationPicker = { showDurationPicker = true },
             )
@@ -176,18 +200,19 @@ internal fun WorkEntrySheet(
             onDismiss = { showProjectEditor = false; onCancelProject() },
         )
     }
-    if (confirmSharedDeletion) {
+    exit.Confirmation()
+    if (confirmDeletion) {
         AlertDialog(
-            onDismissRequest = { confirmSharedDeletion = false },
+            onDismissRequest = { confirmDeletion = false },
             title = { Text(stringResource(Res.string.delete_work_title)) },
-            text = { Text(stringResource(Res.string.delete_shared_work_confirmation)) },
+            text = { Text(stringResource(if (isSharedWork) Res.string.delete_shared_work_confirmation else Res.string.delete_work_confirmation)) },
             confirmButton = {
-                TextButton(onClick = { confirmSharedDeletion = false; delete(true) }) {
+                TextButton(onClick = { confirmDeletion = false; delete(isSharedWork) }) {
                     Text(stringResource(Res.string.delete))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { confirmSharedDeletion = false }) {
+                TextButton(onClick = { confirmDeletion = false }) {
                     Text(stringResource(Res.string.cancel))
                 }
             },
