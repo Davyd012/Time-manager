@@ -299,8 +299,8 @@ fun TimnorHomeScreen(
             onSaveProject = viewModel::saveProjectForWork,
             onCancelProject = viewModel::cancelProjectEdit,
             onSelectPlannorTask = viewModel::selectPlannorTask,
-            onSubmit = {
-                viewModel.submitManualWork { saved ->
+            onSubmit = { move ->
+                viewModel.submitManualWork(move) { saved ->
                     if (saved) showWorkEditor = false
                 }
             },

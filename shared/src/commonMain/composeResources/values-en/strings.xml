@@ -220,4 +220,13 @@
     <string name="work_form_close">Close</string>
     <string name="plannor_account_sign_out_confirmation">Disconnect this account? Local data will be kept.</string>
     <string name="plannor_account_sync_check_complete">Sync check complete</string>
+    <string name="move_work_cloud_title">Move to Plannor?</string>
+    <string name="move_work_cloud_description">This time entry will sync to Plannor and be visible to authorized project members. Your private note remains private.</string>
+    <string name="move_work_cloud_confirm">Move and sync</string>
+    <string name="move_work_local_title">Move to local project?</string>
+    <string name="move_work_local_description">Your hours stay in Timnor. The Plannor entry will be removed only after the server confirms the move.</string>
+    <string name="move_work_local_confirm">Move locally</string>
+    <string name="move_work_review">The move needs review. Your time is still on this device. Retry only after the original cloud entry and access are confirmed.</string>
+    <string name="move_work_retry">Retry move</string>
+    <string name="move_work_wait_pending">Resolve the pending sync before changing the project.</string>
 </resources>

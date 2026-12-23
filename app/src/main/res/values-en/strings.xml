@@ -151,4 +151,6 @@
     <string name="home_tab">Home</string>
     <string name="stopwatch_tab">Stopwatch</string>
     <string name="plannor_tab">Plannor</string>
+    <string name="move_work_review">The move needs review. Your time is still on this device. Retry only after the original cloud entry and access are confirmed.</string>
+    <string name="move_work_retry">Retry move</string>
 </resources>

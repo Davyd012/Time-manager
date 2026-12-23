@@ -38,6 +38,8 @@ import no.timnor.app.shared.ui.theme.timnorDimensions
 import androidx.compose.ui.semantics.semantics
 import no.timnor.app.shared.features.shared_hours.domain.PlannorAccountUiState
 import no.timnor.app.shared.generated.resources.Res
+import no.timnor.app.shared.generated.resources.move_work_review
+import no.timnor.app.shared.generated.resources.move_work_retry
 import no.timnor.app.shared.generated.resources.plannor_account_context
 import no.timnor.app.shared.generated.resources.plannor_account_no_link
 import no.timnor.app.shared.generated.resources.plannor_account_projects
@@ -235,6 +237,7 @@ private fun SharedWorkReviewCard(
         ) {
             Text(review.localWorkDate, style = MaterialTheme.typography.titleSmall)
             val reviewMessage = when (review.reason) {
+                SharedWorkSyncCoordinator.REVIEW_RELOCATION -> Res.string.move_work_review
                 SharedWorkSyncCoordinator.REVIEW_REMOTE_ENTRY_MISSING -> null
                 SharedWorkSyncCoordinator.REVIEW_REMOTE_ENTRY_CHANGED -> Res.string.plannor_account_review_changed
                 SharedWorkSyncCoordinator.REVIEW_REMOTE_ALLOCATIONS_CHANGED ->
@@ -281,7 +284,10 @@ private fun SharedWorkReviewCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (review.reason == SharedWorkSyncCoordinator.REVIEW_ACCESS_REMOVED) {
+            if (review.reason == SharedWorkSyncCoordinator.REVIEW_RELOCATION) {
+                TextButton(onClick = { onResolve(review.localWorkId, SharedWorkResolution.KEEP_TIMNOR) },
+                    enabled = enabled) { Text(stringResource(Res.string.move_work_retry)) }
+            } else if (review.reason == SharedWorkSyncCoordinator.REVIEW_ACCESS_REMOVED) {
                 TextButton(
                     onClick = {
                         if (review.localDeleted) onResolve(review.localWorkId, SharedWorkResolution.KEEP_LOCAL_ONLY)

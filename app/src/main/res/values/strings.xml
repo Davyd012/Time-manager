@@ -299,4 +299,6 @@ Ny måned, nye muligheter.</string>
         <item quantity="other">%d arbeidsoppføringer</item>
     </plurals>
     <string name="plannor_tab">Plannor</string>
+    <string name="move_work_review">Flyttingen må kontrolleres. Timene er fortsatt lagret på enheten. Prøv på nytt når den opprinnelige registreringen og tilgangen er bekreftet.</string>
+    <string name="move_work_retry">Prøv flytting på nytt</string>
 </resources>

@@ -341,4 +341,13 @@
     <string name="work_form_close">Lukk</string>
     <string name="plannor_account_sign_out_confirmation">Koble fra kontoen? Lokale data blir beholdt.</string>
     <string name="plannor_account_sync_check_complete">Synkroniseringssjekk fullført</string>
+    <string name="move_work_cloud_title">Flytte til Plannor?</string>
+    <string name="move_work_cloud_description">Timeregistreringen synkroniseres til Plannor og blir synlig for autoriserte prosjektmedlemmer. Det private notatet forblir privat.</string>
+    <string name="move_work_cloud_confirm">Flytt og synkroniser</string>
+    <string name="move_work_local_title">Flytte til lokalt prosjekt?</string>
+    <string name="move_work_local_description">Timene beholdes i Timnor. Registreringen fjernes fra Plannor først når serveren bekrefter flyttingen.</string>
+    <string name="move_work_local_confirm">Flytt lokalt</string>
+    <string name="move_work_review">Flyttingen må kontrolleres. Timene er fortsatt lagret på enheten. Prøv på nytt når den opprinnelige registreringen og tilgangen er bekreftet.</string>
+    <string name="move_work_retry">Prøv flytting på nytt</string>
+    <string name="move_work_wait_pending">Løs den ventende synkroniseringen før du endrer prosjekt.</string>
 </resources>

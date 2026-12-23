@@ -59,6 +59,12 @@ interface SharedHoursRecordStorage {
         )
         putOutboxUnlessRestorePaused(intent.accountId, intent.createKey, request, Clock.System.now().toString())
     }
+    suspend fun persistSharedWorkRelocation(intent: SharedWorkIntent, request: SharedTimeOutboxItem) {
+        error("Atomic relocation storage not supported")
+    }
+    suspend fun finishSharedWorkRelocation(intent: SharedWorkIntent, baseline: SharedWorkBaseline?) {
+        error("Atomic relocation storage not supported")
+    }
     suspend fun putOutboxUnlessRestorePaused(
         accountId: Int,
         key: String,

@@ -116,7 +116,54 @@ class SharedWorkJournal(private val database: Database, private val sessions: Pl
         }
     }
 
-    suspend fun created(work: StoredWork) {
+    suspend fun move(work: StoredWork, consent: no.timnor.app.shared.data.persistence.WorkProjectMove) {
+        val accountId = sessions.read()?.accountId
+        val tracked = dao.recordsForKey(TYPE_WORK_INTENT, work.id.toString())
+        val links = accountId?.let { id -> dao.records(id, PlannorApi.TYPE_PROJECT)
+            .map { json.decodeFromString(PlannorProjectSelection.serializer(), it.payloadJson) }
+            .filter { it.accountId == id && it.linkedLocalProjectId == work.project } }.orEmpty()
+        val project = links.singleOrNull { it.selected && !it.archived && it.available }
+        check(links.isEmpty() || project != null)
+        val actual = no.timnor.app.shared.data.persistence.workProjectMove(true, tracked.isNotEmpty(), project != null)
+        check(actual == consent)
+        if (tracked.isEmpty()) {
+            if (project != null) {
+                // Historical imports use this same deterministic source identity. Do not
+                // create a second cloud ledger entry if a historical import is already known.
+                val historicalSource = UUID.nameUUIDFromBytes("time-manager:$accountId:work:${work.id}".toByteArray()).toString()
+                val existingEntry = dao.records(requireNotNull(accountId), PlannorApi.TYPE_ENTRY).any {
+                    json.decodeFromString(PersonalTimeEntry.serializer(), it.payloadJson).sourceWorkId == historicalSource
+                }
+                val existingImport = dao.records(accountId, PlannorApi.TYPE_OUTBOX).any {
+                    val command = json.decodeFromString(SharedTimeOutboxItem.serializer(), it.payloadJson)
+                    command.operation == SharedTimeOperation.IMPORT_ENTRY && command.sourceId == historicalSource &&
+                        command.outcome in setOf(SharedTimeOutcome.PENDING, SharedTimeOutcome.OUTCOME_UNKNOWN, SharedTimeOutcome.SUCCEEDED)
+                }
+                check(!existingEntry && !existingImport) { "Existing historical import requires review" }
+                created(work, historicalSource)
+                check(sessions.read()?.accountId == accountId &&
+                    dao.recordsForKey(TYPE_WORK_INTENT, work.id.toString()).singleOrNull()?.accountId == accountId)
+            }
+            return
+        }
+        check(accountId != null && tracked.size == 1 && tracked.single().accountId == accountId)
+        val existing = json.decodeFromString(SharedWorkIntent.serializer(), tracked.single().payloadJson)
+        check(existing.relocationTargetProjectId == null && existing.reviewReason == null &&
+            existing.activeCommandKey == null && existing.queuedVersion == existing.localVersion &&
+            dao.record(accountId, TYPE_WORK_BASELINE, work.id.toString()) != null)
+        put(existing.copy(
+            relocationTargetProjectId = project?.projectId ?: 0,
+            projectId = project?.projectId ?: existing.projectId,
+            localProjectId = work.project,
+            localVersion = existing.localVersion + 1,
+            workDate = utcLocalDateTimeFromEpochSeconds(work.dateEpochSeconds).date.toString(),
+            durationSeconds = work.time.toLong(),
+            privateNote = work.description,
+            taskId = if (project == null) null else work.task.takeIf { it > 0 },
+        ))
+    }
+
+    suspend fun created(work: StoredWork, sourceId: String = UUID.randomUUID().toString()) {
         val accountId = sessions.read()?.accountId ?: return
         val projects = dao.records(accountId, PlannorApi.TYPE_PROJECT).map {
             json.decodeFromString(PlannorProjectSelection.serializer(), it.payloadJson)
@@ -128,7 +175,7 @@ class SharedWorkJournal(private val database: Database, private val sessions: Pl
         val intent = SharedWorkIntent(
             accountId = accountId,
             localWorkId = work.id,
-            sourceId = UUID.randomUUID().toString(),
+            sourceId = sourceId,
             createKey = UUID.randomUUID().toString(),
             projectId = project.projectId,
             localProjectId = work.project,
@@ -170,6 +217,7 @@ class SharedWorkJournal(private val database: Database, private val sessions: Pl
         val records = dao.recordsForKey(TYPE_WORK_INTENT, work.id.toString())
         for (record in records) {
             val existing = json.decodeFromString(SharedWorkIntent.serializer(), record.payloadJson)
+            check(existing.relocationTargetProjectId == null) { "Time entry relocation is pending" }
             val projectChanged = work.project != existing.localProjectId
             val newLinkedProject = if (projectChanged) {
                 dao.records(existing.accountId, PlannorApi.TYPE_PROJECT).asSequence()
@@ -267,7 +315,7 @@ class SharedWorkJournal(private val database: Database, private val sessions: Pl
                     (queued != null && queued.outcome in setOf(
                         SharedTimeOutcome.CONFLICT, SharedTimeOutcome.REJECTED, SharedTimeOutcome.ACCESS_REVOKED,
                     )) ||
-                    (queued?.outcome == SharedTimeOutcome.SUCCEEDED && intent.queuedVersion != intent.localVersion)
+                    (queued?.outcome == SharedTimeOutcome.SUCCEEDED && intent.queuedVersion != intent.localVersion && intent.relocationTargetProjectId == null)
             }
         }
     }
@@ -335,6 +383,29 @@ class SharedWorkJournal(private val database: Database, private val sessions: Pl
             if (sessions.read()?.accountId != accountId) return@withTransaction false
             val record = dao.record(accountId, TYPE_WORK_INTENT, localWorkId.toString()) ?: return@withTransaction false
             var intent = json.decodeFromString(SharedWorkIntent.serializer(), record.payloadJson)
+            if (intent.relocationTargetProjectId != null) {
+                if (resolution != SharedWorkResolution.KEEP_TIMNOR || intent.reviewReason == null) return@withTransaction false
+                val saved = dao.record(accountId, TYPE_WORK_BASELINE, record.recordKey)?.let {
+                    json.decodeFromString(SharedWorkBaseline.serializer(), it.payloadJson)
+                } ?: return@withTransaction false
+                val current = entries.singleOrNull { it.accountId == accountId && it.serverId == saved.entryId }
+                val matching = allocations.filter { it.accountId == accountId && it.entryId == saved.entryId }
+                val active = intent.activeCommandKey
+                val retry = relocationRequest(intent, saved, current, matching, active ?: UUID.randomUUID().toString())
+                    ?: return@withTransaction false
+                if (active != null) {
+                    val existing = dao.record(accountId, PlannorApi.TYPE_OUTBOX, active)?.let {
+                        json.decodeFromString(SharedTimeOutboxItem.serializer(), it.payloadJson)
+                    } ?: return@withTransaction false
+                    if (existing.outcome !in setOf(SharedTimeOutcome.REJECTED, SharedTimeOutcome.CONFLICT, SharedTimeOutcome.ACCESS_REVOKED) ||
+                        existing.copy(outcome = SharedTimeOutcome.PENDING, errorCode = null, retryCount = 0, retryAfterEpochSeconds = null) != retry
+                    ) return@withTransaction false
+                    dao.upsert(SharedHoursRecord(accountId, PlannorApi.TYPE_OUTBOX, active,
+                        json.encodeToString(SharedTimeOutboxItem.serializer(), retry), Clock.System.now().toString()))
+                }
+                put(intent.copy(reviewReason = null))
+                return@withTransaction true
+            }
             if (intent.accountId != accountId || intent.reviewReason == null || intent.activeCommandKey != null) {
                 return@withTransaction false
             }
@@ -481,7 +552,7 @@ class SharedWorkJournal(private val database: Database, private val sessions: Pl
             dao.records(accountId, TYPE_WORK_INTENT).forEach { record ->
                 if (record.recordKey.startsWith("detached:")) return@forEach
                 val intent = json.decodeFromString(SharedWorkIntent.serializer(), record.payloadJson)
-                if (intent.queuedVersion == intent.localVersion ||
+                if (intent.queuedVersion == null ||
                     dao.record(accountId, TYPE_WORK_BASELINE, record.recordKey) != null
                 ) return@forEach
                 val requestRecord = dao.record(accountId, PlannorApi.TYPE_OUTBOX, intent.createKey) ?: return@forEach
@@ -505,7 +576,7 @@ class SharedWorkJournal(private val database: Database, private val sessions: Pl
                 if (entry.sourceWorkId != intent.sourceId || entry.revision != request.entryRevision ||
                     entry.workDate != request.workDate || entry.durationSeconds != request.durationSeconds ||
                     entry.privateNote != request.privateNote || entry.allocatedSeconds < allocation.durationSeconds ||
-                    entry.allocatedSeconds > entry.durationSeconds ||
+                    entry.allocatedSeconds > entry.durationSeconds || matching.sumOf(ProjectTimeAllocation::durationSeconds) != entry.allocatedSeconds ||
                     allocation.projectId != request.projectId || allocation.taskId != request.taskId ||
                     allocation.sharedNote != request.sharedNote || allocation.durationSeconds != request.durationSeconds ||
                     allocation.revision != 1
@@ -542,6 +613,11 @@ class SharedWorkJournal(private val database: Database, private val sessions: Pl
                 var baseline = json.decodeFromString(SharedWorkBaseline.serializer(), baselineRecord.payloadJson)
                 val entry = entries.singleOrNull { it.accountId == accountId && it.serverId == baseline.entryId }
                 val matching = allocations.filter { it.accountId == accountId && it.entryId == baseline.entryId }
+
+                if (intent.relocationTargetProjectId != null) {
+                    prepared += prepareRelocation(intent, baseline, entry, matching)
+                    return@forEach
+                }
 
                 intent.activeCommandKey?.let { activeKey ->
                     val row = dao.record(accountId, PlannorApi.TYPE_OUTBOX, activeKey) ?: return@forEach
@@ -793,6 +869,54 @@ class SharedWorkJournal(private val database: Database, private val sessions: Pl
             check(sessions.read()?.accountId == accountId)
             prepared
         }
+    }
+
+    private suspend fun prepareRelocation(
+        intent: SharedWorkIntent,
+        baseline: SharedWorkBaseline,
+        entry: PersonalTimeEntry?,
+        allocations: List<ProjectTimeAllocation>,
+    ): Int {
+        val accountId = intent.accountId
+        val rowKey = intent.localWorkId.toString()
+        val activeKey = intent.activeCommandKey
+        if (activeKey != null) {
+            val command = dao.record(accountId, PlannorApi.TYPE_OUTBOX, activeKey)?.let {
+                json.decodeFromString(SharedTimeOutboxItem.serializer(), it.payloadJson)
+            } ?: return 0
+            if (command.outcome == SharedTimeOutcome.SUCCEEDED) {
+                if (command.projectId == 0 && entry == null && allocations.isEmpty()) {
+                    dao.delete(accountId, TYPE_WORK_BASELINE, rowKey)
+                    dao.delete(accountId, TYPE_WORK_INTENT, rowKey)
+                } else {
+                    val next = relocatedBaseline(command, baseline, entry, allocations)
+                    if (next != null) {
+                        dao.upsert(SharedHoursRecord(accountId, TYPE_WORK_BASELINE, rowKey,
+                            json.encodeToString(SharedWorkBaseline.serializer(), next), Clock.System.now().toString()))
+                        put(intent.copy(relocationTargetProjectId = null, activeCommandKey = null,
+                            queuedVersion = intent.localVersion, reviewReason = null))
+                    } else put(intent.copy(reviewReason = SharedWorkSyncCoordinator.REVIEW_RELOCATION))
+                }
+            } else if (command.outcome in setOf(SharedTimeOutcome.REJECTED, SharedTimeOutcome.CONFLICT, SharedTimeOutcome.ACCESS_REVOKED)) {
+                put(intent.copy(reviewReason = SharedWorkSyncCoordinator.REVIEW_RELOCATION))
+            }
+            return 0
+        }
+        if (intent.reviewReason != null) return 0
+        val target = intent.relocationTargetProjectId ?: return 0
+        val projectAvailable = target == 0 || dao.record(accountId, PlannorApi.TYPE_PROJECT, target.toString())?.let {
+            json.decodeFromString(PlannorProjectSelection.serializer(), it.payloadJson)
+        }?.let { it.selected && it.available && !it.archived && it.linkedLocalProjectId == intent.localProjectId } == true
+        val key = UUID.randomUUID().toString()
+        val request = if (projectAvailable) relocationRequest(intent, baseline, entry, allocations, key) else null
+        if (request == null) {
+            put(intent.copy(reviewReason = SharedWorkSyncCoordinator.REVIEW_RELOCATION))
+            return 0
+        }
+        dao.upsert(SharedHoursRecord(accountId, PlannorApi.TYPE_OUTBOX, key,
+            json.encodeToString(SharedTimeOutboxItem.serializer(), request), Clock.System.now().toString()))
+        put(intent.copy(activeCommandKey = key))
+        return 1
     }
 
     /** A restore may reuse integer IDs. Keep unsent intents, but detach them from restored rows. */

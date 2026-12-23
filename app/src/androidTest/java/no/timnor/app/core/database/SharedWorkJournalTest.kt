@@ -15,6 +15,7 @@ import no.timnor.app.core.repository.SharedWorkResolution
 import no.timnor.app.core.repository.SharedWorkBaseline
 import no.timnor.app.core.repository.SharedWorkAllocationSnapshot
 import no.timnor.app.shared.data.persistence.StoredWork
+import no.timnor.app.shared.data.persistence.WorkProjectMove
 import no.timnor.app.shared.features.shared_hours.domain.PlannorProjectSelection
 import no.timnor.app.shared.features.shared_hours.domain.PersonalTimeEntry
 import no.timnor.app.shared.features.shared_hours.domain.ProjectTimeAllocation
@@ -30,6 +31,53 @@ import java.time.LocalDateTime
 
 @RunWith(AndroidJUnit4::class)
 class SharedWorkJournalTest {
+    @Test
+    fun offlineEditCreatesExactlyOneDurableCloudIntentAfterConsent() = runBlocking {
+        val database = Room.inMemoryDatabaseBuilder(
+            InstrumentationRegistry.getInstrumentation().targetContext, Database::class.java,
+        ).allowMainThreadQueries().build()
+        try {
+            val session = object : PlannorSessionStorage {
+                override fun read() = PlannorSession("access", "refresh", 42, "user")
+                override fun write(session: PlannorSession) = Unit
+                override fun clear() = Unit
+            }
+            val journal = SharedWorkJournal(database, session)
+            val records = SharedHoursLocalStore(database)
+            val store = RoomPersistenceStore(database, journal)
+            records.put(42, PlannorApi.TYPE_PROJECT, "7",
+                PlannorProjectSelection(42, 7, "Cloud", selected = true,
+                    refreshedAtUtc = "now", linkedLocalProjectId = 3),
+                PlannorProjectSelection.serializer(), "now")
+            val workId = database.workDao().insert(Work(
+                description = "Private note",
+                date = LocalDateTime.parse("2026-11-12T09:30:00"),
+                project = 2, time = 5400,
+            )).toInt()
+            val work = store.snapshotAll().works.single()
+            val destination = work.copy(project = 3)
+            assertTrue(runCatching { store.upsertWork(destination, WorkProjectMove.NONE) }.isFailure)
+            assertEquals(work, store.snapshotAll().works.single())
+            assertNull(records.get(42, SharedWorkJournal.TYPE_WORK_INTENT, workId.toString(),
+                SharedWorkIntent.serializer()))
+            store.upsertWork(destination, WorkProjectMove.TO_CLOUD)
+            assertEquals(destination, store.snapshotAll().works.single())
+            assertEquals(1, journal.prepareCreates())
+            assertEquals(0, journal.prepareCreates())
+            val intent = records.get(42, SharedWorkJournal.TYPE_WORK_INTENT, workId.toString(),
+                SharedWorkIntent.serializer())!!
+            val command = records.get(42, PlannorApi.TYPE_OUTBOX, intent.createKey,
+                SharedTimeOutboxItem.serializer())!!
+            assertEquals(SharedTimeOperation.CREATE_AND_ALLOCATE, command.operation)
+            assertEquals(5400L, command.durationSeconds)
+            assertEquals("Private note", command.privateNote)
+            assertNull(command.sharedNote)
+            assertEquals(workId, store.snapshotAll().works.single().id)
+        } finally {
+            database.close()
+        }
+    }
+
     @Test
     fun adoptsCompleteRemoteSplitWithoutDuplicatingOrShrinkingPersonalWork() = runBlocking {
         val database = Room.inMemoryDatabaseBuilder(

@@ -1,6 +1,8 @@
 package no.timnor.app.shared.features.root.presentation.home.new_work
 
+import no.timnor.app.shared.data.persistence.WorkProjectMove
 import no.timnor.app.shared.generated.resources.invalid_hourly_rate
+import no.timnor.app.shared.generated.resources.move_work_wait_pending
 import no.timnor.app.shared.features.root.presentation.forms.Confirmation
 import no.timnor.app.shared.features.root.presentation.forms.draftKey
 import no.timnor.app.shared.features.root.presentation.forms.rememberDraftExitGuard
@@ -70,7 +72,7 @@ internal fun WorkEntrySheet(
     onSaveProject: ((Boolean) -> Unit) -> Unit,
     onCancelProject: () -> Unit,
     onSelectPlannorTask: (Int?) -> Unit,
-    onSubmit: () -> Unit,
+    onSubmit: (WorkProjectMove) -> Unit,
     onDelete: (Boolean, (Boolean) -> Unit) -> Unit,
     onSubmitPeriod: (List<LocalDate>) -> Unit,
     onCancel: () -> Unit,
@@ -78,13 +80,15 @@ internal fun WorkEntrySheet(
     showDragHandle: Boolean,
 ) {
     var confirmDeletion by remember(state.editingWorkId) { mutableStateOf(false) }
+    var confirmedMove by remember(state.editingWorkId, state.workProjectId) { mutableStateOf<WorkProjectMove?>(null) }
     var deleting by remember { mutableStateOf(false) }
     var showProjectEditor by remember { mutableStateOf(false) }
     var showDurationPicker by rememberSaveable { mutableStateOf(false) }
     val isSharedWork = state.editingWorkId?.let { it in state.sharedWorkIds } == true
     val selectedProjectId = state.workProjectId?.takeIf { id -> state.projects.any { it.id == id } }
         ?: state.projects.firstOrNull()?.id
-    val canSave = selectedProjectId != null &&
+    val moveBlocked = state.pendingProjectMove != WorkProjectMove.NONE && state.editingWorkSyncIndicator != null
+    val canSave = !moveBlocked && selectedProjectId != null &&
         runCatching { LocalDate.parse(state.workDate) }.isSuccess &&
         runCatching { LocalTime.parse(state.workStartTime) }.isSuccess &&
         manualWorkDurationSeconds(state.workHours.toIntOrNull(), state.workMinutes.toIntOrNull()) != null
@@ -145,11 +149,18 @@ internal fun WorkEntrySheet(
                 onDescriptionChange = onUpdateWorkDescription,
                 isEditing = state.editingWorkId != null,
                 canSave = canSave,
-                onSave = onSubmit,
+                onSave = {
+                    when (state.pendingProjectMove) {
+                        WorkProjectMove.TO_CLOUD, WorkProjectMove.TO_LOCAL -> confirmedMove = state.pendingProjectMove
+                        else -> onSubmit(state.pendingProjectMove)
+                    }
+                },
                 onDelete = { confirmDeletion = true },
                 onSubmitPeriod = onSubmitPeriod,
                 onOpenDurationPicker = { showDurationPicker = true },
             )
+            if (moveBlocked) Text(stringResource(Res.string.move_work_wait_pending),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             WorkEntryError(state.error)
         }
     }
@@ -185,6 +196,13 @@ internal fun WorkEntrySheet(
         )
     }
     exit.Confirmation()
+    confirmedMove?.let { move ->
+        WorkProjectMoveConfirmation(
+            move = move,
+            onDismiss = { confirmedMove = null },
+            onConfirm = { confirmedMove = null; onSubmit(move) },
+        )
+    }
     if (confirmDeletion) {
         DeleteWorkConfirmation(
             shared = isSharedWork,

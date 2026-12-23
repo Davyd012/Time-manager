@@ -25,6 +25,8 @@ import no.timnor.app.shared.data.persistence.CalendarProjectFilterStore
 import no.timnor.app.shared.data.persistence.StoredProject
 import no.timnor.app.shared.data.persistence.StoredWork
 import no.timnor.app.shared.data.persistence.TimnorPersistence
+import no.timnor.app.shared.data.persistence.WorkProjectMove
+import no.timnor.app.shared.data.persistence.workProjectMove
 import no.timnor.app.shared.domain.time.utcEpochSecondsFromLocalDateTime
 import no.timnor.app.shared.domain.time.utcLocalDateTimeFromEpochSeconds
 import no.timnor.app.shared.domain.work.createManualWork
@@ -95,6 +97,13 @@ data class TimnorHomeUiState(
                 projectsByWorkId[workId]?.let { it to indicator }
             }.groupBy({ it.first }, { it.second })
                 .mapValues { (_, indicators) -> indicators.maxBy(SharedWorkSyncIndicator::ordinal) }
+        }
+
+    val pendingProjectMove: WorkProjectMove
+        get() {
+            val original = works.firstOrNull { it.id == editingWorkId } ?: return WorkProjectMove.NONE
+            return workProjectMove(original.project != workProjectId, original.id in sharedWorkIds,
+                workProjectId?.let { it in linkedPlannorProjectNames } == true)
         }
 
     val editingWorkSyncIndicator: SharedWorkSyncIndicator?
@@ -486,6 +495,7 @@ class TimnorHomeViewModel(
         startTime: String = "07:00",
         taskId: Int? = null,
         endTime: LocalTime? = null,
+        move: WorkProjectMove = WorkProjectMove.NONE,
         onResult: (Boolean) -> Unit = {},
     ) {
         val draft = createManualWork(
@@ -516,7 +526,7 @@ class TimnorHomeViewModel(
         val project = mutableState.value.projects.firstOrNull { it.id == work.project }
         performStorageAction(onResult) {
             if (workId == null) persistNewWork(work.withPayByWorkDate(project))
-            else persistence.upsertWork(work)
+            else persistence.upsertWork(work, move)
             mutableState.update {
                 it.copy(
                     workStartTime = "00:00",
@@ -531,8 +541,13 @@ class TimnorHomeViewModel(
         }
     }
 
-    fun submitManualWork(onResult: (Boolean) -> Unit = {}) {
+    fun submitManualWork(move: WorkProjectMove = WorkProjectMove.NONE, onResult: (Boolean) -> Unit = {}) {
         val form = mutableState.value
+        if (form.pendingProjectMove != move) {
+            mutableState.update { it.copy(error = TimnorHomeError.STORAGE) }
+            onResult(false)
+            return
+        }
         val startTime = if (form.workStartTimeManuallySet) {
             form.workStartTime
         } else {
@@ -557,6 +572,7 @@ class TimnorHomeViewModel(
             startTime = startTime,
             taskId = form.selectedPlannorTaskId,
             endTime = form.workEndTime,
+            move = move,
             onResult = onResult,
         )
     }

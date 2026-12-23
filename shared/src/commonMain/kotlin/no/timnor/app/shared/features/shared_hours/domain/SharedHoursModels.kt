@@ -80,7 +80,7 @@ data class OwnerAllocationLink(
 @Serializable
 data class TimeChangeCursor(val cursor: Long)
 
-enum class SharedTimeOperation { CREATE_AND_ALLOCATE, ALLOCATE_EXISTING, IMPORT_ENTRY, UPDATE_ENTRY, DELETE_ENTRY, UPDATE_ALLOCATION, DELETE_ALLOCATION }
+enum class SharedTimeOperation { CREATE_AND_ALLOCATE, ALLOCATE_EXISTING, IMPORT_ENTRY, UPDATE_ENTRY, DELETE_ENTRY, UPDATE_ALLOCATION, DELETE_ALLOCATION, RELOCATE }
 enum class SharedTimeOutcome { PENDING, OUTCOME_UNKNOWN, SUCCEEDED, CONFLICT, REJECTED, ACCESS_REVOKED }
 
 /** Immutable request intent. Retries must reuse these keys and payload values. */
@@ -131,6 +131,12 @@ data class SharedTimeOutboxItem(
             SharedTimeOperation.UPDATE_ENTRY, SharedTimeOperation.DELETE_ENTRY -> {
                 require(!entryId.isNullOrBlank() && (entryRevision ?: 0) > 0)
                 require(!entryIdempotencyKey.isNullOrBlank())
+            }
+            SharedTimeOperation.RELOCATE -> {
+                require(!entryId.isNullOrBlank() && (entryRevision ?: 0) > 0)
+                require(!allocationId.isNullOrBlank() && (allocationRevision ?: 0) > 0)
+                require(!atomicIdempotencyKey.isNullOrBlank() && !sourceId.isNullOrBlank())
+                require(durationSeconds > 0)
             }
             SharedTimeOperation.UPDATE_ALLOCATION, SharedTimeOperation.DELETE_ALLOCATION -> {
                 require(projectId > 0)
