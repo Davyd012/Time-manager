@@ -190,4 +190,10 @@
     <string name="plannor_profile_link_project">Link project</string>
     <string name="plannor_profile_linked_project">Linked to %1$s</string>
     <string name="plannor_profile_connecting">Signing in…</string>
+    <string name="plannor_project_add_short">Add to Timnor</string>
+    <string name="plannor_project_linked_short">Linked project</string>
+    <string name="plannor_project_edit_link">Edit project link</string>
+    <string name="plannor_project_add_accessibility">Add %1$s to Timnor</string>
+    <string name="plannor_project_link_accessibility">Link %1$s to Timnor</string>
+    <string name="plannor_project_edit_accessibility">Edit link for %1$s</string>
 </resources>

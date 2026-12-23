@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.timnor.app.R
 import no.timnor.app.shared.features.shared_hours.domain.PlannorProjectSelection
+import no.timnor.app.shared.features.shared_hours.presentation.PlannorProjectActions
 import no.timnor.app.shared.ui.theme.timnorSpacing
 
 @Composable
@@ -67,10 +68,15 @@ fun PlannorProjectsScreen(viewModel: PlannorConnectionViewModel, onConnectRequir
                 }
             }
             items(projects, key = { it.projectId }) { project ->
-                ProjectRow(project.copy(selected = project.projectId in selectedIds), state.loading,
+                ProjectRow(
+                    project.copy(selected = project.projectId in selectedIds), state.loading,
                     onToggle = { viewModel.setProjectDraft(project.projectId, it) },
-                    onDetails = { detailsId = project.projectId })
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    onDetails = { detailsId = project.projectId },
+                    localProjectName = state.personalProjects.firstOrNull { it.id == project.linkedLocalProjectId }?.name,
+                    canAdd = project.selected && project.projectId in selectedIds && project.available && !project.archived,
+                    onAdd = { viewModel.addProjectToTimnor(project.projectId) },
+                )
+                Spacer(Modifier.height(MaterialTheme.timnorSpacing.small))
             }
         }
         if (state.projectDraftSelection != null) {
@@ -92,32 +98,45 @@ fun PlannorProjectsScreen(viewModel: PlannorConnectionViewModel, onConnectRequir
 }
 
 @Composable
-internal fun ProjectRow(project: PlannorProjectSelection, loading: Boolean, onToggle: (Boolean) -> Unit, onDetails: () -> Unit) {
-    val secondaryContentColor = if (project.selected) MaterialTheme.colorScheme.onPrimaryContainer
-        else MaterialTheme.colorScheme.onSurfaceVariant
-    Surface(
-        color = if (project.selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-        shape = MaterialTheme.shapes.small,
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            val description = stringResource(R.string.plannor_project_accessibility, project.name,
-                project.contextLabel?.takeIf(String::isNotBlank) ?: project.organizationName?.takeIf(String::isNotBlank)
-                ?: stringResource(R.string.plannor_project_context_unknown))
-            Checkbox(checked = project.selected, onCheckedChange = onToggle, enabled = project.available && !project.archived && !loading,
-                modifier = Modifier.semantics { contentDescription = description })
-            Icon(painterResource(R.drawable.baseline_work_outline_24), contentDescription = null,
-                modifier = Modifier.padding(end = MaterialTheme.timnorSpacing.small), tint = secondaryContentColor)
-            Column(Modifier.weight(1f).clickable(onClick = onDetails).padding(vertical = MaterialTheme.timnorSpacing.medium)) {
-                Text(project.name, style = MaterialTheme.typography.titleSmall)
-                Text(project.contextLabel?.takeIf(String::isNotBlank) ?: project.organizationName?.takeIf(String::isNotBlank)
-                    ?: stringResource(R.string.plannor_project_context_unknown), style = MaterialTheme.typography.bodySmall,
-                    color = secondaryContentColor)
-                if (project.linkedLocalProjectId != null) Text(stringResource(R.string.project_link_active),
-                    style = MaterialTheme.typography.labelMedium, color = secondaryContentColor)
-                if (project.archived) Text(stringResource(R.string.archived_project_label),
-                    style = MaterialTheme.typography.bodySmall, color = secondaryContentColor)
+internal fun ProjectRow(
+    project: PlannorProjectSelection,
+    loading: Boolean,
+    onToggle: (Boolean) -> Unit,
+    onDetails: () -> Unit,
+    localProjectName: String? = null,
+    canAdd: Boolean = false,
+    onAdd: () -> Unit = {},
+) {
+    val colors = MaterialTheme.colorScheme
+    val spacing = MaterialTheme.timnorSpacing
+    Surface(color = colors.surfaceContainerLow, shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(spacing.small),
+            verticalArrangement = Arrangement.spacedBy(spacing.extraSmall)) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                val context = project.contextLabel?.takeIf(String::isNotBlank)
+                    ?: project.organizationName?.takeIf(String::isNotBlank)
+                    ?: stringResource(R.string.plannor_project_context_unknown)
+                val description = stringResource(R.string.plannor_project_accessibility, project.name, context)
+                Checkbox(checked = project.selected, onCheckedChange = onToggle,
+                    enabled = project.available && !project.archived && !loading,
+                    modifier = Modifier.semantics { contentDescription = description })
+                Column(Modifier.weight(1f).clickable(onClick = onDetails).padding(vertical = spacing.small)) {
+                    Text(project.name, style = MaterialTheme.typography.titleSmall)
+                    Text(context, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    if (project.archived) Text(stringResource(R.string.archived_project_label),
+                        style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                }
             }
-            TextButton(onClick = onDetails) { Text(stringResource(R.string.project_details)) }
+            PlannorProjectActions(
+                projectName = project.name,
+                linkedName = localProjectName,
+                isLinked = project.linkedLocalProjectId != null,
+                showAdd = canAdd,
+                enabled = !loading,
+                onAdd = onAdd,
+                onOpenLink = onDetails,
+            )
         }
     }
 }

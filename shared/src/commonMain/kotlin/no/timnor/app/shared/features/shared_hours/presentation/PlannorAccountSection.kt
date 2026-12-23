@@ -1,6 +1,7 @@
 package no.timnor.app.shared.features.shared_hours.presentation
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,13 +36,9 @@ import no.timnor.app.shared.generated.resources.plannor_account_context
 import no.timnor.app.shared.generated.resources.plannor_account_no_link
 import no.timnor.app.shared.generated.resources.plannor_account_projects
 import no.timnor.app.shared.generated.resources.plannor_profile_empty_projects
-import no.timnor.app.shared.generated.resources.plannor_profile_link_project
-import no.timnor.app.shared.generated.resources.plannor_profile_linked_project
-import no.timnor.app.shared.generated.resources.plannor_link_24
 import no.timnor.app.shared.generated.resources.done
 import no.timnor.app.shared.generated.resources.info
 import no.timnor.app.shared.generated.resources.refresh
-import no.timnor.app.shared.generated.resources.plannor_account_add_project
 import no.timnor.app.shared.generated.resources.plannor_account_refresh
 import no.timnor.app.shared.generated.resources.plannor_account_sign_out
 import no.timnor.app.shared.generated.resources.plannor_account_error_credentials
@@ -379,19 +376,16 @@ private fun PlannorAccountProjectCard(
                     }
                 }
             }
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(MaterialTheme.timnorSpacing.extraSmall)) {
-                if (linkedName == null && project.selected && !project.archived) {
-                    Button(onClick = onAddToTimnor, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(Res.string.plannor_account_add_project))
-                    }
-                }
-                OutlinedButton(onClick = { expanded = true }, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
-                    Icon(painterResource(Res.drawable.plannor_link_24), contentDescription = null,
-                        modifier = Modifier.padding(end = MaterialTheme.timnorSpacing.small).size(20.dp))
-                    Text(if (linkedName == null) stringResource(Res.string.plannor_profile_link_project)
-                        else stringResource(Res.string.plannor_profile_linked_project, linkedName),
-                        modifier = Modifier.weight(1f))
-                }
+            Box(Modifier.fillMaxWidth()) {
+                PlannorProjectActions(
+                    projectName = displayName,
+                    linkedName = linkedName,
+                    isLinked = linkedName != null,
+                    showAdd = project.selected && !project.archived,
+                    enabled = enabled,
+                    onAdd = onAddToTimnor,
+                    onOpenLink = { expanded = true },
+                )
                 DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                     DropdownMenuItem(
                         text = { Text(stringResource(Res.string.plannor_account_no_link)) },

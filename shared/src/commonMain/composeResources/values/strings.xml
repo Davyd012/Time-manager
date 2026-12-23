@@ -311,4 +311,10 @@
     <string name="plannor_profile_link_project">Koble prosjekt</string>
     <string name="plannor_profile_linked_project">Koblet til %1$s</string>
     <string name="plannor_profile_connecting">Logger inn…</string>
+    <string name="plannor_project_add_short">Legg til</string>
+    <string name="plannor_project_linked_short">Koblet prosjekt</string>
+    <string name="plannor_project_edit_link">Endre kobling</string>
+    <string name="plannor_project_add_accessibility">Legg til %1$s i Timnor</string>
+    <string name="plannor_project_link_accessibility">Koble %1$s til Timnor</string>
+    <string name="plannor_project_edit_accessibility">Endre kobling for %1$s</string>
 </resources>
