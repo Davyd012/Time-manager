@@ -53,6 +53,8 @@ import no.timnor.app.shared.features.settings.presentation.TimnorSettingsOvervie
 import no.timnor.app.shared.features.settings.presentation.TimnorSettingsEntry
 import no.timnor.app.shared.features.settings.domain.TimnorSettingsEffect
 import no.timnor.app.shared.features.settings.domain.TimnorSettingsViewModel
+import no.timnor.app.shared.features.shared_hours.presentation.LocalPlannorSpotlight
+import no.timnor.app.shared.features.shared_hours.presentation.PlannorSpotlightHelpButton
 import org.jetbrains.compose.resources.stringResource
 
 /** Shared application shell. Screen state and business actions remain in the feature ViewModel. */
@@ -80,10 +82,13 @@ fun TimnorApp(
         settingsViewModel.effects.collect { effect -> onSettingsEffect(effect) }
     }
 
-    val canHandlePlatformBack = selectedTab == SharedAppTab.Plannor || (selectedTab == SharedAppTab.Home &&
+    val spotlight = LocalPlannorSpotlight.current
+    val canHandlePlatformBack = spotlight?.isShowing == true || selectedTab == SharedAppTab.Plannor || (selectedTab == SharedAppTab.Home &&
         (homeRoute != SharedHomeRoute.Home || calendarBackEnabled))
     val handlePlatformBack: () -> Unit = {
-        if (selectedTab == SharedAppTab.Home && homeRoute == SharedHomeRoute.Home && calendarBackEnabled) {
+        if (spotlight?.isShowing == true) {
+            spotlight.dismiss()
+        } else if (selectedTab == SharedAppTab.Home && homeRoute == SharedHomeRoute.Home && calendarBackEnabled) {
             homeReselectionCount++
         } else {
             navigationState.onPlatformBack()?.let { next ->
@@ -160,7 +165,8 @@ fun TimnorApp(
                 SharedAppDestination.Plannor -> {
                     Scaffold(
                         modifier = Modifier.padding(insets).consumeWindowInsets(insets).fillMaxSize(),
-                        topBar = { TopAppBar(title = { Text(stringResource(Res.string.plannor_tab)) }) },
+                        topBar = { TopAppBar(title = { Text(stringResource(Res.string.plannor_tab)) },
+                            actions = { PlannorSpotlightHelpButton() }) },
                     ) { accountInsets ->
                         Box(Modifier.fillMaxSize().padding(accountInsets).consumeWindowInsets(accountInsets),
                             contentAlignment = Alignment.TopCenter) {

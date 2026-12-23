@@ -24,6 +24,8 @@ import no.timnor.app.shared.features.settings.domain.TimnorSettingsEffect
 import no.timnor.app.shared.features.settings.domain.TimnorSettingsViewModel
 import no.timnor.app.shared.features.shared_hours.domain.PlannorAccountViewModel
 import no.timnor.app.shared.features.shared_hours.presentation.PlannorAccountSection
+import no.timnor.app.shared.features.shared_hours.presentation.PlannorSpotlightHost
+import no.timnor.app.shared.features.shared_hours.presentation.PlannorSpotlightState
 import no.timnor.app.shared.navigation.TimnorApp
 import no.timnor.app.shared.features.root.domain.TimnorHomeViewModel
 import no.timnor.app.shared.ui.theme.TimnorTheme
@@ -120,38 +122,47 @@ fun MainViewController(
         onDispose { IosTimnorSettingsBridge.detach(settingsViewModel) }
     }
     TimnorTheme(darkTheme = isSystemInDarkTheme()) {
-        TimnorApp(
-            viewModel = viewModel,
-            settingsViewModel = settingsViewModel,
-            accountContent = {
-                PlannorAccountSection(
-                    state = plannorState,
-                    onIdentifierChange = plannorViewModel::setIdentifier,
-                    onPasswordChange = plannorViewModel::setPassword,
-                    onSignIn = plannorViewModel::signIn,
-                    onRefresh = plannorViewModel::refreshProjects,
-                    onSignOut = plannorViewModel::signOut,
-                    onRetrySync = plannorViewModel::retrySyncNow,
-                    onProjectSelected = plannorViewModel::setProjectSelected,
-                    onProjectLinked = plannorViewModel::linkProject,
-                    onAddProjectToTimnor = plannorViewModel::addProjectToTimnor,
-                    onKeepLocalOnly = plannorViewModel::keepLocalOnly,
-                    onResolveSharedWork = plannorViewModel::resolveSharedWork,
-                )
-            },
-            onSettingsEffect = { effect ->
-                when (effect) {
-                    is TimnorSettingsEffect.SaveBackup -> documentHandler.saveBackup(effect.contents, effect.fileName)
-                    is TimnorSettingsEffect.ShareBackup -> documentHandler.shareBackup(effect.contents, effect.fileName)
-                    is TimnorSettingsEffect.ShareText -> documentHandler.shareText(effect.subject, effect.contents)
-                    is TimnorSettingsEffect.OpenBackup -> documentHandler.openBackup()
-                    is TimnorSettingsEffect.SaveSpreadsheet -> documentHandler.saveSpreadsheetBase64(
-                        Base64.encode(effect.contents),
-                        effect.fileName,
+        val spotlight = remember {
+            val defaults = NSUserDefaults.standardUserDefaults
+            PlannorSpotlightState(
+                readDismissed = { defaults.boolForKey("timnor.plannor.guidance.$it") },
+                writeDismissed = { defaults.setBool(true, forKey = "timnor.plannor.guidance.$it") },
+            )
+        }
+        PlannorSpotlightHost(spotlight) {
+            TimnorApp(
+                viewModel = viewModel,
+                settingsViewModel = settingsViewModel,
+                accountContent = {
+                    PlannorAccountSection(
+                        state = plannorState,
+                        onIdentifierChange = plannorViewModel::setIdentifier,
+                        onPasswordChange = plannorViewModel::setPassword,
+                        onSignIn = plannorViewModel::signIn,
+                        onRefresh = plannorViewModel::refreshProjects,
+                        onSignOut = plannorViewModel::signOut,
+                        onRetrySync = plannorViewModel::retrySyncNow,
+                        onProjectSelected = plannorViewModel::setProjectSelected,
+                        onProjectLinked = plannorViewModel::linkProject,
+                        onAddProjectToTimnor = plannorViewModel::addProjectToTimnor,
+                        onKeepLocalOnly = plannorViewModel::keepLocalOnly,
+                        onResolveSharedWork = plannorViewModel::resolveSharedWork,
                     )
-                }
-            },
-            onPlatformBackHandlerChanged = IosTimnorNavigationBridge::update,
-        )
+                },
+                onSettingsEffect = { effect ->
+                    when (effect) {
+                        is TimnorSettingsEffect.SaveBackup -> documentHandler.saveBackup(effect.contents, effect.fileName)
+                        is TimnorSettingsEffect.ShareBackup -> documentHandler.shareBackup(effect.contents, effect.fileName)
+                        is TimnorSettingsEffect.ShareText -> documentHandler.shareText(effect.subject, effect.contents)
+                        is TimnorSettingsEffect.OpenBackup -> documentHandler.openBackup()
+                        is TimnorSettingsEffect.SaveSpreadsheet -> documentHandler.saveSpreadsheetBase64(
+                            Base64.encode(effect.contents),
+                            effect.fileName,
+                        )
+                    }
+                },
+                onPlatformBackHandlerChanged = IosTimnorNavigationBridge::update,
+            )
+        }
     }
 }

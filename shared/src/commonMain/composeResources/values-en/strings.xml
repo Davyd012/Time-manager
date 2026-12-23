@@ -196,4 +196,14 @@
     <string name="plannor_project_add_accessibility">Add %1$s to Timnor</string>
     <string name="plannor_project_link_accessibility">Link %1$s to Timnor</string>
     <string name="plannor_project_edit_accessibility">Edit link for %1$s</string>
+
+    <string name="plannor_hint_sign_in_title">Connect to Plannor</string>
+    <string name="plannor_hint_sign_in_body">Use Timnor on its own, or sign in to share hours with your team.</string>
+    <string name="plannor_hint_projects_title">Choose what to do</string>
+    <string name="plannor_hint_projects_body">Select the projects you want to use. Add creates a Timnor project. Link connects to an existing one.</string>
+    <string name="plannor_hint_sync_title">Hours synced</string>
+    <string name="plannor_hint_sync_body">The shared hours are now available under the project in Plannor.</string>
+    <string name="plannor_hint_help">Show guidance</string>
+    <string name="plannor_hint_close">Close guidance</string>
+    <string name="plannor_hint_done">Done</string>
 </resources>

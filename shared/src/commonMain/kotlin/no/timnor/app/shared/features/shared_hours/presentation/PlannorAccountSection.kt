@@ -136,7 +136,9 @@ fun PlannorAccountSection(
                     else -> stringResource(Res.string.plannor_account_sync_success)
                 }
                 Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.medium,
-                    modifier = Modifier.fillMaxWidth()) {
+                    modifier = Modifier.fillMaxWidth().then(plannorHintAnchor(PlannorHint.Sync,
+                        enabled = !state.syncing && !sync.failed && sync.needsReview == 0 && !pending &&
+                            sync.writes.any { it.projectTimeConfirmed }))) {
                     Column(Modifier.padding(MaterialTheme.timnorSpacing.medium),
                         verticalArrangement = Arrangement.spacedBy(MaterialTheme.timnorSpacing.small)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.timnorSpacing.small),
@@ -175,6 +177,7 @@ fun PlannorAccountSection(
                 Text(stringResource(Res.string.plannor_profile_empty_projects),
                     color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             }
+            val hintProjectId = state.projects.firstOrNull { it.available && !it.archived && it.linkedLocalProjectId == null }?.projectId
             state.projects.forEach { project ->
                 PlannorAccountProjectCard(
                     project = project,
@@ -183,6 +186,7 @@ fun PlannorAccountSection(
                     onSelected = { onProjectSelected(project.projectId, it) },
                     onLinked = { onProjectLinked(project.projectId, it) },
                     onAddToTimnor = { onAddProjectToTimnor(project.projectId) },
+                    hintEnabled = project.projectId == hintProjectId && !state.loading && errorMessage == null,
                 )
             }
             PlannorPrivacyDisclosure()
@@ -342,6 +346,7 @@ private fun PlannorAccountProjectCard(
     onSelected: (Boolean) -> Unit,
     onLinked: (Int?) -> Unit,
     onAddToTimnor: () -> Unit,
+    hintEnabled: Boolean = false,
 ) {
     var expanded by remember(project.projectId) { mutableStateOf(false) }
     val linkedName = project.linkedLocalProjectId?.let(localProjectNames::get)
@@ -350,7 +355,8 @@ private fun PlannorAccountProjectCard(
         if (project.selected) Res.string.plannor_account_project_checked else Res.string.plannor_account_project_unchecked,
         displayName,
     )
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Card(modifier = Modifier.fillMaxWidth().then(plannorHintAnchor(PlannorHint.ProjectActions,
+        enabled = hintEnabled && !expanded))) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(MaterialTheme.timnorSpacing.small),
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.timnorSpacing.extraSmall),

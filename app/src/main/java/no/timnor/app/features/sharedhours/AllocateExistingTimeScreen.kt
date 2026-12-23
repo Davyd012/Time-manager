@@ -376,7 +376,10 @@ internal fun WriteResult(state: PlannorConnectionUiState, onRetry: () -> Unit) {
             SharedWriteStatus.CONFLICT -> R.string.plannor_shared_time_conflict
             SharedWriteStatus.REJECTED -> R.string.plannor_shared_time_rejected
             SharedWriteStatus.ACCESS_REVOKED -> R.string.plannor_shared_time_access_revoked
-        }), style = MaterialTheme.typography.bodyMedium)
+        }), style = MaterialTheme.typography.bodyMedium,
+            modifier = no.timnor.app.shared.features.shared_hours.presentation.plannorHintAnchor(
+                no.timnor.app.shared.features.shared_hours.presentation.PlannorHint.Sync,
+                enabled = !state.loading && result.status == SharedWriteStatus.SYNCED && result.projectTimeConfirmed))
         if (result.status == SharedWriteStatus.PENDING || result.status == SharedWriteStatus.UNKNOWN) {
             TextButton(onClick = onRetry, enabled = !state.loading) { Text(stringResource(R.string.plannor_retry_shared_time)) }
         }

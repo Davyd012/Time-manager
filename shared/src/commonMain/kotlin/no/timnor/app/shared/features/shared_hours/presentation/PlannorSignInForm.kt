@@ -124,7 +124,9 @@ fun PlannorSignInForm(
             Text(it, color = colors.error, style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }
-        Button(onClick = submit, enabled = canSubmit, modifier = Modifier.fillMaxWidth().testTag("plannor-sign-in")) {
+        Button(onClick = submit, enabled = canSubmit, modifier = Modifier.fillMaxWidth().then(plannorHintAnchor(PlannorHint.SignIn,
+            enabled = !loading, auto = !loading && identifier.isBlank() && password.isEmpty() && errorMessage == null))
+            .testTag("plannor-sign-in")) {
             if (loading) {
                 Row(horizontalArrangement = Arrangement.spacedBy(spacing.small), verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)

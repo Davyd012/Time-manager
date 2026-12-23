@@ -21,6 +21,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.unit.dp
 import no.timnor.app.shared.features.shared_hours.presentation.PlannorProfileCard
+import no.timnor.app.shared.features.shared_hours.presentation.PlannorHint
+import no.timnor.app.shared.features.shared_hours.presentation.plannorHintAnchor
+import no.timnor.app.core.repository.SharedWriteStatus
 import no.timnor.app.shared.features.shared_hours.presentation.PlannorPrivacyDisclosure
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -105,6 +108,14 @@ private fun AccountDetails(session: PlannorSession, state: PlannorConnectionUiSt
     }
     OutlinedButton(onClick = onCreateTime, modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.plannor_share_time_title))
+    }
+    if (!state.loading && state.error == null && !state.projectError && !state.allocationError &&
+        !state.entryError && state.sharedWorkNeedsReview == 0 && state.sharedWriteResult?.let { it.status == SharedWriteStatus.SYNCED && it.projectTimeConfirmed } == true) {
+        Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = MaterialTheme.shapes.medium,
+            modifier = Modifier.fillMaxWidth().then(plannorHintAnchor(PlannorHint.Sync))) {
+            Text(stringResource(R.string.entry_write_success), color = MaterialTheme.colorScheme.onTertiaryContainer,
+                modifier = Modifier.padding(MaterialTheme.timnorSpacing.medium))
+        }
     }
     PlannorPrivacyDisclosure()
     TextButton(onClick = { confirmSignOut = true }, enabled = !state.loading, modifier = Modifier.fillMaxWidth()) {

@@ -317,4 +317,14 @@
     <string name="plannor_project_add_accessibility">Legg til %1$s i Timnor</string>
     <string name="plannor_project_link_accessibility">Koble %1$s til Timnor</string>
     <string name="plannor_project_edit_accessibility">Endre kobling for %1$s</string>
+
+    <string name="plannor_hint_sign_in_title">Koble til Plannor</string>
+    <string name="plannor_hint_sign_in_body">Bruk Timnor alene, eller logg inn for å dele timer med teamet ditt.</string>
+    <string name="plannor_hint_projects_title">Velg hva du vil gjøre</string>
+    <string name="plannor_hint_projects_body">Velg prosjektene du vil bruke. Legg til oppretter et nytt prosjekt i Timnor. Koble prosjekt bruker et eksisterende.</string>
+    <string name="plannor_hint_sync_title">Timer synkronisert</string>
+    <string name="plannor_hint_sync_body">De delte timene er nå synlige under prosjektet i Plannor.</string>
+    <string name="plannor_hint_help">Vis hjelp</string>
+    <string name="plannor_hint_close">Lukk hjelp</string>
+    <string name="plannor_hint_done">Ferdig</string>
 </resources>

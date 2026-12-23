@@ -232,6 +232,7 @@ data class SharedWriteResult(
     val status: SharedWriteStatus,
     val entryId: String? = null,
     val errorCode: String? = null,
+    val projectTimeConfirmed: Boolean = false,
 )
 
 data class HistoricalTimeEntry(
@@ -1134,7 +1135,11 @@ class PlannorApi(
             if (entry == null) localStore.delete(item.accountId, TYPE_ENTRY, requireNotNull(item.entryId))
             else localStore.put(item.accountId, TYPE_ENTRY, entry.id, entry.toDomain(), PersonalTimeEntry.serializer(), now())
             persistOutbox(updated)
-            SharedWriteResult(commandKey(item), SharedWriteStatus.SYNCED, entry?.id ?: item.entryId)
+            SharedWriteResult(commandKey(item), SharedWriteStatus.SYNCED, entry?.id ?: item.entryId,
+                projectTimeConfirmed = entry != null && item.operation in setOf(
+                    SharedTimeOperation.CREATE_AND_ALLOCATE, SharedTimeOperation.ALLOCATE_EXISTING,
+                    SharedTimeOperation.UPDATE_ALLOCATION,
+                ))
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (error: ApiStatusException) {

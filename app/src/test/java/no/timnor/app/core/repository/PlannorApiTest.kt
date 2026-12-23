@@ -85,9 +85,13 @@ class PlannorApiTest {
         }) { install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true; explicitNulls = false }) } }
         val api = PlannorApi(FakeSessions(PlannorSession("access", "refresh", 7, "alex")), store, http)
 
-        assertEquals(SharedWriteStatus.UNKNOWN, api.allocateExisting(entry, 21, null, 1200, null).status)
+        val uncertain = api.allocateExisting(entry, 21, null, 1200, null)
+        assertEquals(SharedWriteStatus.UNKNOWN, uncertain.status)
+        assertEquals(false, uncertain.projectTimeConfirmed)
         assertEquals(setOf("entry-9"), api.pendingAllocationEntryIds())
-        assertEquals(SharedWriteStatus.SYNCED, api.retryPending(forceRetry = true).single().status)
+        val confirmed = api.retryPending(forceRetry = true).single()
+        assertEquals(SharedWriteStatus.SYNCED, confirmed.status)
+        assertTrue(confirmed.projectTimeConfirmed)
         assertEquals(2, keys.size)
         assertEquals(keys.first(), keys.last())
         assertTrue(api.pendingAllocationEntryIds().isEmpty())
@@ -322,6 +326,7 @@ class PlannorApiTest {
         val result = api.correctEntry(PersonalTimeEntry(7, "entry-9", "2026-11-12", 1800, 0, 1, "old"),
             "2026-11-12", 1800, null)
         assertEquals(SharedWriteStatus.SYNCED, result.status)
+        assertEquals(false, result.projectTimeConfirmed)
         assertTrue(body!!.containsKey("privateNote"))
         assertEquals(JsonNull, body!!["privateNote"])
         http.close()
@@ -424,7 +429,9 @@ class PlannorApiTest {
         val retried = api.retryPending(forceRetry = true).single()
 
         assertEquals(SharedWriteStatus.UNKNOWN, first.status)
+        assertEquals(false, first.projectTimeConfirmed)
         assertEquals(SharedWriteStatus.SYNCED, retried.status)
+        assertTrue(retried.projectTimeConfirmed)
         assertEquals(2, requests.size)
         val firstBody = Json.parseToJsonElement(requests[0]).jsonObject
         val retryBody = Json.parseToJsonElement(requests[1]).jsonObject

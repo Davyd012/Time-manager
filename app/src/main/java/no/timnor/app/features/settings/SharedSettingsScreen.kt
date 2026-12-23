@@ -218,6 +218,7 @@ fun PlannorSettingsScreen(
         topBar = {
             TopAppBar(
                 title = { Text(if (showBack) title else stringResource(R.string.plannor_tab)) },
+                actions = { no.timnor.app.shared.features.shared_hours.presentation.PlannorSpotlightHelpButton() },
                 navigationIcon = {
                     if (showBack) IconButton(
                         onClick = onBack,

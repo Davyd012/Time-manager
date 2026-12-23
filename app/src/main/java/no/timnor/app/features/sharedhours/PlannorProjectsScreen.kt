@@ -19,6 +19,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.timnor.app.R
 import no.timnor.app.shared.features.shared_hours.domain.PlannorProjectSelection
 import no.timnor.app.shared.features.shared_hours.presentation.PlannorProjectActions
+import no.timnor.app.shared.features.shared_hours.presentation.PlannorHint
+import no.timnor.app.shared.features.shared_hours.presentation.plannorHintAnchor
 import no.timnor.app.shared.ui.theme.timnorSpacing
 
 @Composable
@@ -38,6 +40,7 @@ fun PlannorProjectsScreen(viewModel: PlannorConnectionViewModel, onConnectRequir
             return@Column
         }
         val projects = state.projects.filter { state.projectSearch.isBlank() || it.name.contains(state.projectSearch.trim(), ignoreCase = true) }
+        val hintProjectId = projects.firstOrNull { it.available && !it.archived && it.linkedLocalProjectId == null }?.projectId
         LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth(), state = listState) {
             item(key = "project-filter") {
                 Column {
@@ -75,6 +78,9 @@ fun PlannorProjectsScreen(viewModel: PlannorConnectionViewModel, onConnectRequir
                     localProjectName = state.personalProjects.firstOrNull { it.id == project.linkedLocalProjectId }?.name,
                     canAdd = project.selected && project.projectId in selectedIds && project.available && !project.archived,
                     onAdd = { viewModel.addProjectToTimnor(project.projectId) },
+                    modifier = plannorHintAnchor(PlannorHint.ProjectActions,
+                        enabled = project.projectId == hintProjectId && !state.loading && detailsId == null && !state.projectError,
+                        auto = state.projectSearch.isBlank() && state.projectDraftSelection == null),
                 )
                 Spacer(Modifier.height(MaterialTheme.timnorSpacing.small))
             }
@@ -106,11 +112,12 @@ internal fun ProjectRow(
     localProjectName: String? = null,
     canAdd: Boolean = false,
     onAdd: () -> Unit = {},
+    modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
     val spacing = MaterialTheme.timnorSpacing
     Surface(color = colors.surfaceContainerLow, shape = MaterialTheme.shapes.medium,
-        modifier = Modifier.fillMaxWidth()) {
+        modifier = modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(spacing.small),
             verticalArrangement = Arrangement.spacedBy(spacing.extraSmall)) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
