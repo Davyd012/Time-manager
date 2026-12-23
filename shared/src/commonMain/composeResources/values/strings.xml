@@ -22,11 +22,11 @@
     <string name="plannor_account_private_hours">Beskrivelse og timer forblir private i Timnor til de registreres som delte. Historiske timer lastes ikke opp automatisk.</string>
     <string name="plannor_account_identifier">Brukernavn eller e-post</string>
     <string name="plannor_account_password">Passord</string>
-    <string name="plannor_account_connect">Koble til Plannor</string>
+    <string name="plannor_account_connect">Logg inn</string>
     <string name="plannor_account_connected">Tilkoblet som %1$s</string>
     <string name="plannor_account_refresh">Oppdater prosjekter</string>
     <string name="plannor_account_sign_out">Koble fra</string>
-    <string name="plannor_account_projects">Tilgjengelige Plannor-prosjekter</string>
+    <string name="plannor_account_projects">Prosjekter</string>
     <string name="plannor_account_add_project">Legg til i Timnor</string>
     <string name="plannor_account_no_link">Ikke koblet</string>
     <string name="plannor_account_link_local">Koblet Timnor-prosjekt</string>
@@ -40,9 +40,9 @@
     <string name="plannor_account_project_checked">%1$s, valgt Plannor-prosjekt</string>
     <string name="plannor_account_project_unchecked">%1$s, ikke valgt Plannor-prosjekt</string>
     <string name="plannor_account_project_unavailable">Plannor-prosjekt utilgjengelig</string>
-    <string name="plannor_account_syncing">Synkroniserer delte timer…</string>
-    <string name="plannor_account_sync_success">Delte timer er synkronisert.</string>
-    <string name="plannor_account_sync_pending">Noen delte timer venter på tilkobling.</string>
+    <string name="plannor_account_syncing">Synkroniserer…</string>
+    <string name="plannor_account_sync_success">Timer synkronisert</string>
+    <string name="plannor_account_sync_pending">Timer venter på synkronisering</string>
     <string name="plannor_account_sync_review">%1$d delte timer trenger gjennomgang.</string>
     <string name="plannor_account_sync_error">Synkronisering mislyktes. Lokale timer er beholdt.</string>
     <string name="plannor_account_sync_retry">Prøv synkronisering igjen</string>
@@ -298,8 +298,17 @@
     <string name="work_copy_to_today">Kopier timer til i dag</string>
     <string name="work_copy_success">Timene er kopiert til i dag.</string>
     <string name="plannor_tab">Plannor</string>
-    <string name="plannor_sign_in_heading">Koble til arbeidsområdet ditt</string>
-    <string name="plannor_sign_in_description">Bruk Plannor-kontoen din for å velge prosjekter og dele arbeidstimer. Du kan også bruke Timnor uten konto.</string>
+    <string name="plannor_sign_in_heading">Logg inn</string>
+    <string name="plannor_sign_in_description">Del timer med teamet ditt.</string>
     <string name="plannor_show_password">Vis passord</string>
     <string name="plannor_hide_password">Skjul passord</string>
+    <string name="plannor_sign_in_optional">Timnor fungerer også uten konto.</string>
+    <string name="plannor_privacy_summary">Personlige timer forblir private</string>
+    <string name="plannor_privacy_hide">Skjul personverninformasjon</string>
+    <string name="plannor_profile_connected">Tilkoblet</string>
+    <string name="plannor_profile_projects_selected">%1$d valgte prosjekter</string>
+    <string name="plannor_profile_empty_projects">Ingen tilgjengelige prosjekter</string>
+    <string name="plannor_profile_link_project">Koble prosjekt</string>
+    <string name="plannor_profile_linked_project">Koblet til %1$s</string>
+    <string name="plannor_profile_connecting">Logger inn…</string>
 </resources>

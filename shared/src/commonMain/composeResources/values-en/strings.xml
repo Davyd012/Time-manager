@@ -82,11 +82,11 @@
     <string name="plannor_account_private_hours">Descriptions and work hours stay private in Timnor until you share them. Historical hours are never uploaded automatically.</string>
     <string name="plannor_account_identifier">Username or email</string>
     <string name="plannor_account_password">Password</string>
-    <string name="plannor_account_connect">Connect to Plannor</string>
+    <string name="plannor_account_connect">Sign in</string>
     <string name="plannor_account_connected">Connected as %1$s</string>
     <string name="plannor_account_refresh">Refresh projects</string>
     <string name="plannor_account_sign_out">Disconnect</string>
-    <string name="plannor_account_projects">Available Plannor projects</string>
+    <string name="plannor_account_projects">Projects</string>
     <string name="plannor_account_add_project">Add to Timnor</string>
     <string name="plannor_account_no_link">Not linked</string>
     <string name="plannor_account_link_local">Linked Timnor project</string>
@@ -100,9 +100,9 @@
     <string name="plannor_account_project_checked">%1$s, selected Plannor project</string>
     <string name="plannor_account_project_unchecked">%1$s, unselected Plannor project</string>
     <string name="plannor_account_project_unavailable">Plannor project unavailable</string>
-    <string name="plannor_account_syncing">Syncing shared hours…</string>
-    <string name="plannor_account_sync_success">Shared hours are synchronized.</string>
-    <string name="plannor_account_sync_pending">Some shared hours are waiting for a connection.</string>
+    <string name="plannor_account_syncing">Syncing…</string>
+    <string name="plannor_account_sync_success">Hours synced</string>
+    <string name="plannor_account_sync_pending">Hours waiting to sync</string>
     <string name="plannor_account_sync_review">%1$d shared entries need review.</string>
     <string name="plannor_account_sync_error">Sync failed. Local work has been kept.</string>
     <string name="plannor_account_sync_retry">Retry sync</string>
@@ -177,8 +177,17 @@
     <string name="work_copy_to_today">Copy hours to today</string>
     <string name="work_copy_success">Hours copied to Today.</string>
     <string name="plannor_tab">Plannor</string>
-    <string name="plannor_sign_in_heading">Connect your workspace</string>
-    <string name="plannor_sign_in_description">Use your Plannor account to choose projects and share working hours. You can also use Timnor without an account.</string>
+    <string name="plannor_sign_in_heading">Sign in</string>
+    <string name="plannor_sign_in_description">Share hours with your team.</string>
     <string name="plannor_show_password">Show password</string>
     <string name="plannor_hide_password">Hide password</string>
+    <string name="plannor_sign_in_optional">Timnor also works without an account.</string>
+    <string name="plannor_privacy_summary">Personal hours stay private</string>
+    <string name="plannor_privacy_hide">Hide privacy information</string>
+    <string name="plannor_profile_connected">Connected</string>
+    <string name="plannor_profile_projects_selected">%1$d selected projects</string>
+    <string name="plannor_profile_empty_projects">No available projects</string>
+    <string name="plannor_profile_link_project">Link project</string>
+    <string name="plannor_profile_linked_project">Linked to %1$s</string>
+    <string name="plannor_profile_connecting">Signing in…</string>
 </resources>

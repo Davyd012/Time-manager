@@ -27,6 +27,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -45,8 +46,8 @@ import no.timnor.app.shared.generated.resources.plannor_account_password
 import no.timnor.app.shared.generated.resources.plannor_hide_password
 import no.timnor.app.shared.generated.resources.plannor_show_password
 import no.timnor.app.shared.generated.resources.plannor_account_connect
-import no.timnor.app.shared.generated.resources.plannor_account_private_hours
-import no.timnor.app.shared.generated.resources.info
+import no.timnor.app.shared.generated.resources.plannor_sign_in_optional
+import no.timnor.app.shared.generated.resources.plannor_profile_connecting
 import no.timnor.app.shared.generated.resources.visibility
 import no.timnor.app.shared.generated.resources.visibility_off
 import no.timnor.app.shared.ui.theme.timnorSpacing
@@ -80,16 +81,18 @@ fun PlannorSignInForm(
         }
     }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(spacing.medium)) {
-        Surface(shape = MaterialTheme.shapes.medium, color = colors.primaryContainer) {
-            Icon(
-                painterResource(Res.drawable.plannor_link_24), contentDescription = null,
-                tint = colors.onPrimaryContainer,
-                modifier = Modifier.padding(spacing.medium).size(28.dp),
-            )
+        Row(horizontalArrangement = Arrangement.spacedBy(spacing.medium),
+            verticalAlignment = Alignment.CenterVertically) {
+            Surface(shape = MaterialTheme.shapes.medium, color = colors.primaryContainer) {
+                Icon(painterResource(Res.drawable.plannor_link_24), contentDescription = null,
+                    tint = colors.onPrimaryContainer, modifier = Modifier.padding(spacing.medium).size(24.dp))
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.extraSmall)) {
+                Text(stringResource(Res.string.plannor_sign_in_heading), style = MaterialTheme.typography.headlineSmall)
+                Text(stringResource(Res.string.plannor_sign_in_description), style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant)
+            }
         }
-        Text(stringResource(Res.string.plannor_sign_in_heading), style = MaterialTheme.typography.headlineSmall)
-        Text(stringResource(Res.string.plannor_sign_in_description), style = MaterialTheme.typography.bodyMedium,
-            color = colors.onSurfaceVariant)
         OutlinedTextField(
             value = identifier, onValueChange = onIdentifierChange,
             label = { Text(stringResource(Res.string.plannor_account_identifier)) },
@@ -121,21 +124,18 @@ fun PlannorSignInForm(
             Text(it, color = colors.error, style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }
-        Button(onClick = submit, enabled = canSubmit, modifier = Modifier.fillMaxWidth()) {
+        Button(onClick = submit, enabled = canSubmit, modifier = Modifier.fillMaxWidth().testTag("plannor-sign-in")) {
             if (loading) {
-                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                Row(horizontalArrangement = Arrangement.spacedBy(spacing.small), verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Text(stringResource(Res.string.plannor_profile_connecting))
+                }
             } else {
                 Text(stringResource(Res.string.plannor_account_connect))
             }
         }
-        Surface(color = colors.surfaceContainerLow, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
-            Row(Modifier.padding(spacing.medium), horizontalArrangement = Arrangement.spacedBy(spacing.small),
-                verticalAlignment = Alignment.Top) {
-                Icon(painterResource(Res.drawable.info), contentDescription = null, tint = colors.primary,
-                    modifier = Modifier.size(20.dp))
-                Text(stringResource(Res.string.plannor_account_private_hours), style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onSurfaceVariant, modifier = Modifier.weight(1f))
-            }
-        }
+        Text(stringResource(Res.string.plannor_sign_in_optional), style = MaterialTheme.typography.bodySmall,
+            color = colors.onSurfaceVariant)
+        PlannorPrivacyDisclosure()
     }
 }

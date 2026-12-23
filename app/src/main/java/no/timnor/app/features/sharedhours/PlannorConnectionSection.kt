@@ -16,6 +16,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.unit.dp
+import no.timnor.app.shared.features.shared_hours.presentation.PlannorProfileCard
+import no.timnor.app.shared.features.shared_hours.presentation.PlannorPrivacyDisclosure
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -90,29 +96,21 @@ private fun SignInForm(state: PlannorConnectionUiState, viewModel: PlannorConnec
 private fun AccountDetails(session: PlannorSession, state: PlannorConnectionUiState,
     onSignOut: () -> Unit, onOpenProjects: () -> Unit, onCreateTime: () -> Unit) {
     var confirmSignOut by remember { mutableStateOf(false) }
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = MaterialTheme.shapes.medium,
-        modifier = Modifier.fillMaxWidth()) {
-        Row(modifier = Modifier.padding(MaterialTheme.timnorSpacing.medium), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.timnorSpacing.medium)) {
-            Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.primaryContainer) {
-                Text(session.username.take(1).uppercase(), modifier = Modifier.padding(MaterialTheme.timnorSpacing.medium),
-                    style = MaterialTheme.typography.titleLarge)
-            }
-            Column {
-                Text(stringResource(R.string.plannor_connection_title), style = MaterialTheme.typography.titleMedium)
-                Text(session.username, style = MaterialTheme.typography.bodyMedium)
-                Text(stringResource(R.string.account_connected), color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.labelMedium)
-            }
-        }
+    val selectedCount = state.projects.count { it.selected && !it.archived }
+    PlannorProfileCard(session.username, selectedCount)
+    Button(onClick = onOpenProjects, modifier = Modifier.fillMaxWidth()) {
+        Icon(painterResource(R.drawable.baseline_work_outline_24), contentDescription = null,
+            modifier = Modifier.padding(end = MaterialTheme.timnorSpacing.small).size(24.dp))
+        Text(stringResource(R.string.settings_projects_title))
     }
-    Text(stringResource(R.string.account_local_privacy), style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = MaterialTheme.timnorSpacing.small))
-    OutlinedButton(onClick = onOpenProjects, modifier = Modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.account_projects, state.projects.count { it.selected }))
+    OutlinedButton(onClick = onCreateTime, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.plannor_share_time_title))
     }
-    TextButton(onClick = onCreateTime, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.plannor_share_time_title)) }
-    OutlinedButton(onClick = { confirmSignOut = true }, enabled = !state.loading) { Text(stringResource(R.string.plannor_sign_out)) }
+    PlannorPrivacyDisclosure()
+    TextButton(onClick = { confirmSignOut = true }, enabled = !state.loading, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.plannor_sign_out), color = if (state.loading)
+            MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error)
+    }
     if (confirmSignOut) {
         AlertDialog(onDismissRequest = { confirmSignOut = false }, title = { Text(stringResource(R.string.plannor_sign_out)) },
             text = { Text(stringResource(R.string.plannor_sign_out_confirmation)) },

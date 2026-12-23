@@ -5,14 +5,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -24,15 +27,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.semantics
 import no.timnor.app.shared.features.shared_hours.domain.PlannorAccountUiState
 import no.timnor.app.shared.generated.resources.Res
-import no.timnor.app.shared.generated.resources.plannor_account_connected
 import no.timnor.app.shared.generated.resources.plannor_account_context
-import no.timnor.app.shared.generated.resources.plannor_account_link_local
 import no.timnor.app.shared.generated.resources.plannor_account_no_link
-import no.timnor.app.shared.generated.resources.plannor_account_private_hours
 import no.timnor.app.shared.generated.resources.plannor_account_projects
+import no.timnor.app.shared.generated.resources.plannor_profile_empty_projects
+import no.timnor.app.shared.generated.resources.plannor_profile_link_project
+import no.timnor.app.shared.generated.resources.plannor_profile_linked_project
+import no.timnor.app.shared.generated.resources.plannor_link_24
+import no.timnor.app.shared.generated.resources.done
+import no.timnor.app.shared.generated.resources.info
+import no.timnor.app.shared.generated.resources.refresh
 import no.timnor.app.shared.generated.resources.plannor_account_add_project
 import no.timnor.app.shared.generated.resources.plannor_account_refresh
 import no.timnor.app.shared.generated.resources.plannor_account_sign_out
@@ -76,6 +84,7 @@ import no.timnor.app.shared.generated.resources.plannor_account_review_leave_rem
 import no.timnor.app.shared.generated.resources.plannor_account_review_dismiss
 import no.timnor.app.shared.ui.theme.timnorSpacing
 import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.painterResource
 
 @Composable
 fun PlannorAccountSection(
@@ -113,26 +122,10 @@ fun PlannorAccountSection(
             PlannorSignInForm(state.identifier, state.password, state.loading,
                 onIdentifierChange, onPasswordChange, onSignIn, errorMessage)
         } else {
-            androidx.compose.material3.Surface(
-                modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-            ) {
-                Column(Modifier.padding(MaterialTheme.timnorSpacing.medium),
-                    verticalArrangement = Arrangement.spacedBy(MaterialTheme.timnorSpacing.small)) {
-                    Text(stringResource(Res.string.plannor_account_connected, state.session.username),
-                        style = MaterialTheme.typography.titleLarge)
-                    Text(stringResource(Res.string.plannor_account_private_hours),
-                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
+            PlannorProfileCard(state.session.username, state.projects.count { it.selected && !it.archived })
             if (state.loading) CircularProgressIndicator()
-            Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.timnorSpacing.extraSmall)) {
-                OutlinedButton(onClick = onRefresh, enabled = !state.loading, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(Res.string.plannor_account_refresh))
-                }
-                TextButton(onClick = onSignOut, enabled = !state.loading, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(Res.string.plannor_account_sign_out))
-                }
+            errorMessage?.let {
+                Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
             }
             state.syncStatus?.let { sync ->
                 val pending = sync.writes.any { it.status == SharedWriteStatus.PENDING ||
@@ -145,16 +138,25 @@ fun PlannorAccountSection(
                     pending -> stringResource(Res.string.plannor_account_sync_pending)
                     else -> stringResource(Res.string.plannor_account_sync_success)
                 }
-                Text(
-                    statusText,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (sync.failed || sync.needsReview > 0) MaterialTheme.colorScheme.error
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (state.syncing) CircularProgressIndicator()
-                else if (sync.failed || sync.needsReview > 0 || pending) {
-                    TextButton(onClick = onRetrySync) {
-                        Text(stringResource(Res.string.plannor_account_sync_retry))
+                Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(MaterialTheme.timnorSpacing.medium),
+                        verticalArrangement = Arrangement.spacedBy(MaterialTheme.timnorSpacing.small)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.timnorSpacing.small),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            val attention = sync.failed || sync.needsReview > 0 || pending
+                            val tint = if (sync.failed || sync.needsReview > 0) MaterialTheme.colorScheme.error
+                                else MaterialTheme.colorScheme.onSurfaceVariant
+                            if (state.syncing) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                            else Icon(painterResource(if (attention) Res.drawable.info else Res.drawable.done), null,
+                                modifier = Modifier.size(20.dp), tint = tint)
+                            Text(statusText, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = tint)
+                        }
+                        if (!state.syncing && (sync.failed || sync.needsReview > 0 || pending)) {
+                            TextButton(onClick = onRetrySync, modifier = Modifier.fillMaxWidth()) {
+                                Text(stringResource(Res.string.plannor_account_sync_retry))
+                            }
+                        }
                     }
                 }
             }
@@ -164,7 +166,18 @@ fun PlannorAccountSection(
                     SharedWorkReviewCard(review, !state.loading, onKeepLocalOnly, onResolveSharedWork)
                 }
             }
-            Text(stringResource(Res.string.plannor_account_projects), style = MaterialTheme.typography.titleSmall)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(Res.string.plannor_account_projects), style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f))
+                IconButton(onClick = onRefresh, enabled = !state.loading) {
+                    Icon(painterResource(Res.drawable.refresh),
+                        contentDescription = stringResource(Res.string.plannor_account_refresh))
+                }
+            }
+            if (state.projects.isEmpty() && !state.loading && errorMessage == null) {
+                Text(stringResource(Res.string.plannor_profile_empty_projects),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+            }
             state.projects.forEach { project ->
                 PlannorAccountProjectCard(
                     project = project,
@@ -175,9 +188,11 @@ fun PlannorAccountSection(
                     onAddToTimnor = { onAddProjectToTimnor(project.projectId) },
                 )
             }
-        }
-        if (state.session != null) errorMessage?.let {
-            Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+            PlannorPrivacyDisclosure()
+            TextButton(onClick = onSignOut, enabled = !state.loading, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(Res.string.plannor_account_sign_out), color = if (state.loading)
+                    MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error)
+            }
         }
     }
 }
@@ -364,21 +379,19 @@ private fun PlannorAccountProjectCard(
                     }
                 }
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(MaterialTheme.timnorSpacing.extraSmall)) {
                 if (linkedName == null && project.selected && !project.archived) {
-                    TextButton(onClick = onAddToTimnor, enabled = enabled) {
+                    Button(onClick = onAddToTimnor, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(Res.string.plannor_account_add_project))
                     }
                 }
-                OutlinedButton(onClick = { expanded = true }, enabled = enabled) {
-                    Text(linkedName ?: stringResource(Res.string.plannor_account_no_link))
+                OutlinedButton(onClick = { expanded = true }, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
+                    Icon(painterResource(Res.drawable.plannor_link_24), contentDescription = null,
+                        modifier = Modifier.padding(end = MaterialTheme.timnorSpacing.small).size(20.dp))
+                    Text(if (linkedName == null) stringResource(Res.string.plannor_profile_link_project)
+                        else stringResource(Res.string.plannor_profile_linked_project, linkedName),
+                        modifier = Modifier.weight(1f))
                 }
-                Text(
-                    stringResource(Res.string.plannor_account_link_local),
-                    modifier = Modifier.padding(start = MaterialTheme.timnorSpacing.small),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
                 DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                     DropdownMenuItem(
                         text = { Text(stringResource(Res.string.plannor_account_no_link)) },

@@ -21,6 +21,23 @@ class PlannorSignInFormTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
+    fun privacyDetailsAreAvailableOnDemand() {
+        composeRule.setContent {
+            TimnorTheme(darkTheme = false) {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    PlannorSignInForm("", "", false, {}, {}, {})
+                }
+            }
+        }
+        val privacy = composeRule.onNode(hasText("Personlige timer forblir private") or hasText("Personal hours stay private"))
+        val detail = composeRule.onNode(hasText("Historiske timer lastes ikke opp automatisk.", substring = true)
+            or hasText("Historical hours are never uploaded automatically.", substring = true))
+        detail.assertDoesNotExist()
+        privacy.performScrollTo().performClick()
+        detail.performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
     fun formRequiresBothCredentialsAndSubmitsOnce() {
         var identifier by mutableStateOf("")
         var password by mutableStateOf("")
@@ -33,7 +50,7 @@ class PlannorSignInFormTest {
                 }
             }
         }
-        val button = composeRule.onNode(hasText("Koble til Plannor") or hasText("Connect to Plannor"))
+        val button = composeRule.onNodeWithTag("plannor-sign-in")
         button.assertIsNotEnabled()
         composeRule.onNode(hasText("Brukernavn eller e-post") or hasText("Username or email"))
             .performScrollTo().performTextInput("demo@example.com")
