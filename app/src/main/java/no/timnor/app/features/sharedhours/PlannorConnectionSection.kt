@@ -2,11 +2,9 @@ package no.timnor.app.features.sharedhours
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -16,6 +14,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.layout.size
+import no.timnor.app.shared.ui.theme.timnorDimensions
+import no.timnor.app.shared.features.shared_hours.presentation.PlannorProfileCard
+import no.timnor.app.shared.features.shared_hours.presentation.PlannorDisconnectAction
+import no.timnor.app.shared.features.shared_hours.presentation.PlannorSignInForm
+import no.timnor.app.shared.features.shared_hours.presentation.PlannorHint
+import no.timnor.app.shared.features.shared_hours.presentation.plannorHintAnchor
+import no.timnor.app.core.repository.SharedWriteStatus
+import no.timnor.app.shared.features.shared_hours.presentation.PlannorPrivacyDisclosure
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -23,10 +32,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.timnor.app.R
 import no.timnor.app.core.repository.PlannorConnectionFailure
@@ -60,8 +67,9 @@ fun PlannorConnectionSection(
             )
             destination == PlannorSettingsDestination.CreateTime -> CreateSharedTimeForm(state, viewModel)
         }
-        if (state.loading) CircularProgressIndicator()
-        state.error?.let { error ->
+        val signingIn = destination == PlannorSettingsDestination.Account && session == null
+        if (state.loading && !signingIn) CircularProgressIndicator()
+        if (!signingIn) state.error?.let { error ->
             Text(stringResource(error.toStringResource()), color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodyMedium)
         }
@@ -77,52 +85,37 @@ fun PlannorConnectionSection(
 
 @Composable
 private fun SignInForm(state: PlannorConnectionUiState, viewModel: PlannorConnectionViewModel) {
-    Text(stringResource(R.string.plannor_connection_private), style = MaterialTheme.typography.bodyMedium)
-    OutlinedTextField(value = state.identifier, onValueChange = viewModel::setIdentifier,
-        label = { Text(stringResource(R.string.plannor_identifier)) }, enabled = !state.loading,
-        singleLine = true, modifier = Modifier.fillMaxWidth())
-    OutlinedTextField(value = state.password, onValueChange = viewModel::setPassword,
-        label = { Text(stringResource(R.string.plannor_password)) }, enabled = !state.loading,
-        singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
-    Button(onClick = viewModel::signIn, enabled = !state.loading && state.identifier.isNotBlank() && state.password.isNotEmpty(),
-        colors = ButtonDefaults.buttonColors(disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant),
-        modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.plannor_connect)) }
+    PlannorSignInForm(
+        identifier = state.identifier, password = state.password, loading = state.loading,
+        onIdentifierChange = viewModel::setIdentifier, onPasswordChange = viewModel::setPassword,
+        onSignIn = viewModel::signIn,
+        errorMessage = state.error?.let { stringResource(it.toStringResource()) },
+    )
 }
 
 @Composable
 private fun AccountDetails(session: PlannorSession, state: PlannorConnectionUiState,
     onSignOut: () -> Unit, onOpenProjects: () -> Unit, onCreateTime: () -> Unit) {
-    var confirmSignOut by remember { mutableStateOf(false) }
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = MaterialTheme.shapes.medium,
-        modifier = Modifier.fillMaxWidth()) {
-        Row(modifier = Modifier.padding(MaterialTheme.timnorSpacing.medium), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.timnorSpacing.medium)) {
-            Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.primaryContainer) {
-                Text(session.username.take(1).uppercase(), modifier = Modifier.padding(MaterialTheme.timnorSpacing.medium),
-                    style = MaterialTheme.typography.titleLarge)
-            }
-            Column {
-                Text(stringResource(R.string.plannor_connection_title), style = MaterialTheme.typography.titleMedium)
-                Text(session.username, style = MaterialTheme.typography.bodyMedium)
-                Text(stringResource(R.string.account_connected), color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.labelMedium)
-            }
+    val selectedCount = state.projects.count { it.selected && !it.archived }
+    PlannorProfileCard(session.username, selectedCount)
+    Button(onClick = onOpenProjects, modifier = Modifier.fillMaxWidth()) {
+        Icon(painterResource(R.drawable.baseline_work_outline_24), contentDescription = null,
+            modifier = Modifier.padding(end = MaterialTheme.timnorSpacing.small).size(MaterialTheme.timnorDimensions.standardIcon))
+        Text(stringResource(R.string.settings_projects_title))
+    }
+    OutlinedButton(onClick = onCreateTime, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.plannor_share_time_title))
+    }
+    if (!state.loading && state.error == null && !state.projectError && !state.allocationError &&
+        !state.entryError && state.sharedWorkNeedsReview == 0 && state.sharedWriteResult?.let { it.status == SharedWriteStatus.SYNCED && it.projectTimeConfirmed } == true) {
+        Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = MaterialTheme.shapes.medium,
+            modifier = Modifier.fillMaxWidth().then(plannorHintAnchor(PlannorHint.Sync))) {
+            Text(stringResource(R.string.entry_write_success), color = MaterialTheme.colorScheme.onTertiaryContainer,
+                modifier = Modifier.padding(MaterialTheme.timnorSpacing.medium))
         }
     }
-    Text(stringResource(R.string.account_local_privacy), style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = MaterialTheme.timnorSpacing.small))
-    OutlinedButton(onClick = onOpenProjects, modifier = Modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.account_projects, state.projects.count { it.selected }))
-    }
-    TextButton(onClick = onCreateTime, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.plannor_share_time_title)) }
-    OutlinedButton(onClick = { confirmSignOut = true }, enabled = !state.loading) { Text(stringResource(R.string.plannor_sign_out)) }
-    if (confirmSignOut) {
-        AlertDialog(onDismissRequest = { confirmSignOut = false }, title = { Text(stringResource(R.string.plannor_sign_out)) },
-            text = { Text(stringResource(R.string.plannor_sign_out_confirmation)) },
-            confirmButton = { TextButton(onClick = { confirmSignOut = false; onSignOut() }) { Text(stringResource(R.string.plannor_sign_out)) } },
-            dismissButton = { TextButton(onClick = { confirmSignOut = false }) { Text(stringResource(R.string.plannor_import_cancel)) } })
-    }
+    PlannorPrivacyDisclosure()
+    PlannorDisconnectAction(!state.loading, onSignOut)
 }
 
 @Composable

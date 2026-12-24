@@ -81,8 +81,21 @@ class RoomPersistenceStore(
         database.projectDao().delete(project.toEntity())
     }
 
-    override suspend fun upsertWork(work: StoredWork) {
-        database.withTransaction { saveWork(work) }
+    override suspend fun upsertWork(work: StoredWork) =
+        upsertWork(work, no.timnor.app.shared.data.persistence.WorkProjectMove.NONE)
+
+    override suspend fun upsertWork(work: StoredWork, move: no.timnor.app.shared.data.persistence.WorkProjectMove) {
+        database.withTransaction {
+            val original = if (work.id != 0) database.workDao().getAll().singleOrNull { it.id == work.id } else null
+            if (original != null && original.project != work.project) {
+                check(sharedWorkJournal != null || move == no.timnor.app.shared.data.persistence.WorkProjectMove.NONE)
+                sharedWorkJournal?.move(work, move)
+                database.workDao().upsert(work.toEntity())
+            } else {
+                check(move == no.timnor.app.shared.data.persistence.WorkProjectMove.NONE)
+                saveWork(work)
+            }
+        }
     }
 
     override suspend fun upsertWorks(works: List<StoredWork>) {

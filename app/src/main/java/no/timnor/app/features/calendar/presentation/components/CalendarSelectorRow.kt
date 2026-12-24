@@ -29,6 +29,7 @@ import no.timnor.app.ui.theme.arrowRightIcon
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import androidx.compose.ui.platform.LocalConfiguration
 
 @Composable
 fun CalendarSelectorRow(
@@ -40,9 +41,10 @@ fun CalendarSelectorRow(
     modifier: Modifier = Modifier,
     monthColors: MonthViewColors,
 ) {
-    val currentTitle = formatMonthTitle(monthYear, "MMMM yyyy")
-    val prevTitle = formatMonthTitle(monthYear.minusMonths(1), "MMM yyyy")
-    val nextTitle = formatMonthTitle(monthYear.plusMonths(1), "MMM yyyy")
+    val locale = LocalConfiguration.current.locales[0]
+    val currentTitle = formatMonthTitle(monthYear, "LLLL yyyy", locale)
+    val prevTitle = formatMonthTitle(monthYear.minusMonths(1), "LLL yyyy", locale)
+    val nextTitle = formatMonthTitle(monthYear.plusMonths(1), "LLL yyyy", locale)
     val colors = MaterialTheme.colorScheme
 
     val texts = MaterialTheme.typography
@@ -169,10 +171,9 @@ private fun MonthLabel(
     }
 }
 
-private fun formatMonthTitle(monthYear: YearMonth, pattern: String): String {
-    val norwegian = Locale.Builder().setLanguage("nb").setRegion("NO").build()
-    val formatter = DateTimeFormatter.ofPattern(pattern, norwegian)
+private fun formatMonthTitle(monthYear: YearMonth, pattern: String, locale: Locale): String {
+    val formatter = DateTimeFormatter.ofPattern(pattern, locale)
     return monthYear.format(formatter).replaceFirstChar {
-        if (it.isLowerCase()) it.titlecase(norwegian) else it.toString()
+        if (it.isLowerCase()) it.titlecase(locale) else it.toString()
     }
 }

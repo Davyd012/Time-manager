@@ -1,6 +1,23 @@
 package no.timnor.app.shared.navigation
 
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalDensity
+import no.timnor.app.shared.ui.theme.timnorDimensions
+import no.timnor.app.shared.generated.resources.plannor_tab
+import no.timnor.app.shared.generated.resources.plannor_account_title
+import no.timnor.app.shared.generated.resources.plannor_sign_in_description
+import no.timnor.app.shared.generated.resources.plannor_link_24
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.MaterialTheme
@@ -32,14 +49,17 @@ import no.timnor.app.shared.features.settings.presentation.TimnorSettingsOvervie
 import no.timnor.app.shared.features.settings.presentation.TimnorSettingsEntry
 import no.timnor.app.shared.features.settings.domain.TimnorSettingsEffect
 import no.timnor.app.shared.features.settings.domain.TimnorSettingsViewModel
+import no.timnor.app.shared.features.shared_hours.presentation.LocalPlannorSpotlight
+import no.timnor.app.shared.features.shared_hours.presentation.PlannorSpotlightHelpButton
 import org.jetbrains.compose.resources.stringResource
 
 /** Shared application shell. Screen state and business actions remain in the feature ViewModel. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TimnorApp(
     viewModel: TimnorHomeViewModel,
     settingsViewModel: TimnorSettingsViewModel,
-    additionalSettingsContent: @Composable () -> Unit = {},
+    accountContent: @Composable () -> Unit = {},
     onSettingsEffect: suspend (TimnorSettingsEffect) -> Unit = {},
     onPlatformBackHandlerChanged: (canGoBack: Boolean, handleBack: () -> Unit) -> Unit = { _, _ -> },
 ) {
@@ -58,10 +78,13 @@ fun TimnorApp(
         settingsViewModel.effects.collect { effect -> onSettingsEffect(effect) }
     }
 
-    val canHandlePlatformBack = selectedTab == SharedAppTab.Home &&
-        (homeRoute != SharedHomeRoute.Home || calendarBackEnabled)
+    val spotlight = LocalPlannorSpotlight.current
+    val canHandlePlatformBack = spotlight?.isShowing == true || selectedTab == SharedAppTab.Plannor || (selectedTab == SharedAppTab.Home &&
+        (homeRoute != SharedHomeRoute.Home || calendarBackEnabled))
     val handlePlatformBack: () -> Unit = {
-        if (selectedTab == SharedAppTab.Home && homeRoute == SharedHomeRoute.Home && calendarBackEnabled) {
+        if (spotlight?.isShowing == true) {
+            spotlight.dismiss()
+        } else if (selectedTab == SharedAppTab.Home && homeRoute == SharedHomeRoute.Home && calendarBackEnabled) {
             homeReselectionCount++
         } else {
             navigationState.onPlatformBack()?.let { next ->
@@ -86,9 +109,11 @@ fun TimnorApp(
         homeRoute = next.homeRoute
     }
 
+    val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     Scaffold(
+        modifier = Modifier.imePadding(),
         containerColor = MaterialTheme.colorScheme.surface,
-        bottomBar = { SharedNavigationBar(selectedTab, onSelectTab) },
+        bottomBar = { if (!imeVisible) SharedNavigationBar(selectedTab, onSelectTab) },
     ) { insets ->
         screenStateHolder.SaveableStateProvider(destination.name) {
             when (destination) {
@@ -133,9 +158,22 @@ fun TimnorApp(
                         homeRoute = next.homeRoute
                     },
                 )
+                SharedAppDestination.Plannor -> {
+                    PlannorTabScreen(
+                        modifier = Modifier.padding(insets).consumeWindowInsets(insets),
+                        content = accountContent,
+                    )
+                }
                 SharedAppDestination.Settings -> {
                     TimnorSettingsOverview(
                         entries = listOf(
+                            TimnorSettingsEntry(
+                                key = "account",
+                                title = stringResource(Res.string.plannor_account_title),
+                                summary = stringResource(Res.string.plannor_sign_in_description),
+                                icon = org.jetbrains.compose.resources.painterResource(Res.drawable.plannor_link_24),
+                                onClick = { onSelectTab(SharedAppTab.Plannor) },
+                            ),
                             TimnorSettingsEntry(
                                 key = "backup",
                                 title = stringResource(Res.string.backup_restore_section),
@@ -148,7 +186,6 @@ fun TimnorApp(
                                 },
                             ),
                         ),
-                        additionalContent = additionalSettingsContent,
                         modifier = Modifier.padding(insets).consumeWindowInsets(insets),
                         backLabel = stringResource(Res.string.back_to_home),
                         onBack = {
@@ -180,3 +217,18 @@ fun TimnorApp(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PlannorTabScreen(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        topBar = {
+            TopAppBar(title = { Text(stringResource(Res.string.plannor_tab)) },
+                actions = { PlannorSpotlightHelpButton() })
+        },
+    ) { insets ->
+        Box(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets), contentAlignment = Alignment.TopCenter) {
+            Box(Modifier.widthIn(max = MaterialTheme.timnorDimensions.formMaxWidth).fillMaxSize()) { content() }
+        }
+    }
+}

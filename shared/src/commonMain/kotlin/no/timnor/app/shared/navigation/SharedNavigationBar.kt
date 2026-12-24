@@ -1,6 +1,5 @@
 package no.timnor.app.shared.navigation
 
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,7 +16,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -25,12 +23,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.unit.dp
+import no.timnor.app.shared.ui.theme.timnorDimensions
 import no.timnor.app.shared.generated.resources.Res
 import no.timnor.app.shared.generated.resources.clock_outline
 import no.timnor.app.shared.generated.resources.home_outline
 import no.timnor.app.shared.generated.resources.home_tab
+import no.timnor.app.shared.generated.resources.plannor_tab
+import no.timnor.app.shared.generated.resources.plannor_link_24
 import no.timnor.app.shared.generated.resources.stopwatch_title
 import no.timnor.app.shared.ui.theme.timnorSpacing
 import org.jetbrains.compose.resources.DrawableResource
@@ -48,18 +47,18 @@ fun SharedNavigationBar(
     val items = listOf(
         NavigationItem(SharedAppTab.Home, stringResource(Res.string.home_tab), Res.drawable.home_outline),
         NavigationItem(SharedAppTab.Stopwatch, stringResource(Res.string.stopwatch_title), Res.drawable.clock_outline),
+        NavigationItem(SharedAppTab.Plannor, stringResource(Res.string.plannor_tab), Res.drawable.plannor_link_24),
     )
 
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = colors.surfaceContainerLow,
-        tonalElevation = 0.dp,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .heightIn(min = 72.dp)
+                .heightIn(min = MaterialTheme.timnorDimensions.navigationBarMinHeight)
                 .padding(
                     horizontal = MaterialTheme.timnorSpacing.small,
                     vertical = MaterialTheme.timnorSpacing.extraSmall,
@@ -90,20 +89,17 @@ private fun NavigationBarItem(
     val colors = MaterialTheme.colorScheme
     val spacing = MaterialTheme.timnorSpacing
     val contentColor = when {
-        selected && colors.surface.luminance() < 0.5f -> colors.primaryContainer
         selected -> colors.primary
         else -> colors.onSurfaceVariant
     }
 
     Column(
         modifier = modifier
-            .heightIn(min = 56.dp)
+            .heightIn(min = MaterialTheme.timnorDimensions.navigationItemMinHeight)
             .clip(MaterialTheme.shapes.medium)
             .selectable(
                 selected = selected,
                 role = Role.Tab,
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
                 onClick = onClick,
             )
             .semantics(mergeDescendants = true) { }
@@ -115,7 +111,7 @@ private fun NavigationBarItem(
             painter = painterResource(item.icon),
             contentDescription = null,
             tint = contentColor,
-            modifier = Modifier.size(24.dp),
+            modifier = Modifier.size(MaterialTheme.timnorDimensions.standardIcon),
         )
         Spacer(Modifier.height(spacing.extraSmall))
         Text(

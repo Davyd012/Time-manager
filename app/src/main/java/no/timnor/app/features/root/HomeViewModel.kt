@@ -295,8 +295,8 @@ internal fun buildCalendarSnapshot(
 }
 
 private fun LocalDate.toToday() = Today(
-    weekDay = dayOfWeek.getDisplayName(TextStyle.FULL, Locale.Builder().setLanguage("nb").setRegion("NO").build()),
+    weekDay = dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault()),
     day = dayOfMonth,
-    month = month.getDisplayName(TextStyle.FULL, Locale.Builder().setLanguage("nb").setRegion("NO").build()),
+    month = month.getDisplayName(TextStyle.FULL, Locale.getDefault()),
     year = year,
 )

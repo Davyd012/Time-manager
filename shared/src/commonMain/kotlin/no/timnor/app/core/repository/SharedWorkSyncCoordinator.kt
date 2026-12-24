@@ -54,13 +54,25 @@ class SharedWorkSyncCoordinator(
         val accountId = sessions.read()?.accountId ?: return@withLock SharedWorkSyncStatus()
         try {
             prepareCreates(accountId)
-            val writes = api.retryPending()
+            val writes = api.retryPending().toMutableList()
             val allocations = api.refreshProjectSnapshots()
             val entries = api.loadPersonalEntries()
             if (sessions.read()?.accountId != accountId) return@withLock SharedWorkSyncStatus(failed = true)
             captureInitialBaselines(accountId, entries, allocations)
             reconcileLocalChanges(accountId, entries, allocations)
-            markRemoteChanges(accountId, entries, allocations)
+            val pendingRelocation = records.getAll(accountId, TYPE_WORK_INTENT, SharedWorkIntent.serializer()).any {
+                it.relocationTargetProjectId != null && it.activeCommandKey != null && it.reviewReason == null &&
+                    records.get(accountId, PlannorApi.TYPE_OUTBOX, it.activeCommandKey, SharedTimeOutboxItem.serializer())
+                        ?.outcome == SharedTimeOutcome.PENDING
+            }
+            if (pendingRelocation) {
+                writes += api.retryPending()
+                val refreshedAllocations = api.refreshProjectSnapshots()
+                val refreshedEntries = api.loadPersonalEntries()
+                if (sessions.read()?.accountId != accountId) return@withLock SharedWorkSyncStatus(failed = true)
+                reconcileLocalChanges(accountId, refreshedEntries, refreshedAllocations)
+                markRemoteChanges(accountId, refreshedEntries, refreshedAllocations)
+            } else markRemoteChanges(accountId, entries, allocations)
             SharedWorkSyncStatus(writes, reviewCount(accountId))
         } catch (cancellation: CancellationException) {
             throw cancellation
@@ -114,7 +126,7 @@ class SharedWorkSyncCoordinator(
         val accountId = sessions.read()?.accountId ?: return false
         val intent = records.get(accountId, TYPE_WORK_INTENT, localWorkId.toString(), SharedWorkIntent.serializer())
             ?: return false
-        if (intent.reviewReason == null || intent.accountId != accountId || intent.activeCommandKey != null) return false
+        if (intent.reviewReason == null || intent.accountId != accountId || intent.activeCommandKey != null || intent.relocationTargetProjectId != null) return false
         val baseline = records.get(accountId, TYPE_WORK_BASELINE, localWorkId.toString(), SharedWorkBaseline.serializer())
         if (baseline == null) {
             if (records.get(accountId, PlannorApi.TYPE_OUTBOX, intent.createKey, SharedTimeOutboxItem.serializer()) != null) return false
@@ -135,6 +147,27 @@ class SharedWorkSyncCoordinator(
         val accountId = sessions.read()?.accountId ?: return false
         val key = localWorkId.toString()
         var intent = records.get(accountId, TYPE_WORK_INTENT, key, SharedWorkIntent.serializer()) ?: return false
+        if (intent.relocationTargetProjectId != null) {
+            if (intent.detachedFromLocalWork || intent.accountId != accountId) return false
+            if (intent.reviewReason == null || resolution != SharedWorkResolution.KEEP_TIMNOR) return false
+            val saved = records.get(accountId, TYPE_WORK_BASELINE, key, SharedWorkBaseline.serializer()) ?: return false
+            val entries = api.loadPersonalEntries()
+            val allocations = api.refreshProjectSnapshots()
+            if (sessions.read()?.accountId != accountId) return false
+            val active = intent.activeCommandKey
+            val request = relocationRequest(intent, saved,
+                entries.singleOrNull { it.accountId == accountId && it.serverId == saved.entryId },
+                allocations.filter { it.accountId == accountId && it.entryId == saved.entryId },
+                active ?: Uuid.random().toString()) ?: return false
+            if (active != null) {
+                val prior = records.get(accountId, PlannorApi.TYPE_OUTBOX, active, SharedTimeOutboxItem.serializer()) ?: return false
+                if (prior.outcome !in setOf(SharedTimeOutcome.REJECTED, SharedTimeOutcome.CONFLICT, SharedTimeOutcome.ACCESS_REVOKED) ||
+                    prior.copy(outcome = SharedTimeOutcome.PENDING, errorCode = null, retryCount = 0, retryAfterEpochSeconds = null) != request
+                ) return false
+            }
+            records.persistSharedWorkRelocation(intent, request)
+            return true
+        }
         if (intent.accountId != accountId || intent.reviewReason == null || intent.activeCommandKey != null ||
             intent.detachedFromLocalWork
         ) return false
@@ -382,6 +415,11 @@ class SharedWorkSyncCoordinator(
             val entry = entries.singleOrNull { it.accountId == accountId && it.serverId == baseline.entryId }
             val matching = allocations.filter { it.accountId == accountId && it.entryId == baseline.entryId }
 
+            if (intent.relocationTargetProjectId != null) {
+                reconcileRelocation(intent, baseline, entry, matching)
+                return@forEach
+            }
+
             intent.activeCommandKey?.let { activeKey ->
                 val command = records.get(accountId, PlannorApi.TYPE_OUTBOX, activeKey, SharedTimeOutboxItem.serializer())
                     ?: return@forEach
@@ -563,6 +601,45 @@ class SharedWorkSyncCoordinator(
         }
     }
 
+    private suspend fun reconcileRelocation(
+        intent: SharedWorkIntent,
+        baseline: SharedWorkBaseline,
+        entry: PersonalTimeEntry?,
+        allocations: List<ProjectTimeAllocation>,
+    ) {
+        val accountId = intent.accountId
+        if (sessions.read()?.accountId != accountId) return
+        val activeKey = intent.activeCommandKey
+        if (activeKey != null) {
+            val command = records.get(accountId, PlannorApi.TYPE_OUTBOX, activeKey, SharedTimeOutboxItem.serializer())
+                ?: return
+            if (command.outcome == SharedTimeOutcome.SUCCEEDED) {
+                if (command.projectId == 0 && entry == null && allocations.isEmpty()) {
+                    records.finishSharedWorkRelocation(intent, null)
+                } else {
+                    val next = relocatedBaseline(command, baseline, entry, allocations)
+                    if (next != null) records.finishSharedWorkRelocation(intent, next)
+                    else updateReviewReason(accountId, intent, REVIEW_RELOCATION)
+                }
+            } else if (command.outcome in setOf(SharedTimeOutcome.REJECTED, SharedTimeOutcome.CONFLICT, SharedTimeOutcome.ACCESS_REVOKED)) {
+                updateReviewReason(accountId, intent, REVIEW_RELOCATION)
+            }
+            return
+        }
+        if (intent.reviewReason != null) return
+        val target = intent.relocationTargetProjectId ?: return
+        val projectAvailable = target == 0 || records.get(accountId, PlannorApi.TYPE_PROJECT, target.toString(),
+            PlannorProjectSelection.serializer())?.let {
+                it.selected && it.available && !it.archived && it.linkedLocalProjectId == intent.localProjectId
+            } == true
+        val request = if (projectAvailable) relocationRequest(intent, baseline, entry, allocations, Uuid.random().toString()) else null
+        if (request == null) {
+            updateReviewReason(accountId, intent, REVIEW_RELOCATION)
+            return
+        }
+        records.persistSharedWorkRelocation(intent, request)
+    }
+
     private suspend fun updateReviewReason(accountId: Int, intent: SharedWorkIntent, reason: String?) {
         if (intent.reviewReason == reason) return
         records.put(
@@ -583,6 +660,7 @@ class SharedWorkSyncCoordinator(
         const val REVIEW_REMOTE_ALLOCATIONS_CHANGED = "remote_allocations_changed"
         const val REVIEW_ACCESS_REMOVED = "access_removed"
         const val REVIEW_RECONCILIATION_CONFLICT = "reconciliation_conflict"
+        const val REVIEW_RELOCATION = "relocation_requires_review"
         const val REVIEW_PROJECT_MOVE_UNAVAILABLE = "project_move_unavailable"
         const val REVIEW_LOCAL_CHANGE_OTHER_ACCOUNT = "local_change_other_account"
         const val REVIEW_RESTORE_COMMAND_MISMATCH = "restore_command_mismatch"

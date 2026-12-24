@@ -74,7 +74,7 @@ class MonthViewModel(
         MonthViewUiState(
             isLoading = false,
             messageResId = stateMessage,
-            month = monthValue.month.getDisplayName(TextStyle.FULL, Locale.Builder().setLanguage("nb").setRegion("NO").build()),
+            month = monthValue.month.getDisplayName(TextStyle.FULL, Locale.getDefault()),
             dayPerMonth = base.dayModels,
             selectedDay = base.day,
             selectedProject = base.projects.firstOrNull()?.id ?: 1,
@@ -141,8 +141,8 @@ private data class MonthBase(
 )
 
 private fun LocalDate.toToday() = Today(
-    weekDay = dayOfWeek.getDisplayName(TextStyle.FULL, Locale.Builder().setLanguage("nb").setRegion("NO").build()),
+    weekDay = dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault()),
     day = dayOfMonth,
-    month = month.getDisplayName(TextStyle.FULL, Locale.Builder().setLanguage("nb").setRegion("NO").build()),
+    month = month.getDisplayName(TextStyle.FULL, Locale.getDefault()),
     year = year,
 )

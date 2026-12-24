@@ -1,6 +1,13 @@
 package no.timnor.app.shared.features.root.presentation.home.new_work
 
+import no.timnor.app.shared.data.persistence.WorkProjectMove
 import no.timnor.app.shared.generated.resources.invalid_hourly_rate
+import no.timnor.app.shared.generated.resources.move_work_wait_pending
+import no.timnor.app.shared.features.root.presentation.forms.Confirmation
+import no.timnor.app.shared.features.root.presentation.forms.draftKey
+import no.timnor.app.shared.features.root.presentation.forms.rememberDraftExitGuard
+import androidx.compose.material3.SheetValue
+import no.timnor.app.shared.generated.resources.delete_work_confirmation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -63,29 +70,38 @@ internal fun WorkEntrySheet(
     onSaveProject: ((Boolean) -> Unit) -> Unit,
     onCancelProject: () -> Unit,
     onSelectPlannorTask: (Int?) -> Unit,
-    onSubmit: () -> Unit,
+    onSubmit: (WorkProjectMove) -> Unit,
     onDelete: (Boolean, (Boolean) -> Unit) -> Unit,
     onSubmitPeriod: (List<LocalDate>) -> Unit,
     onCancel: () -> Unit,
     onDismiss: () -> Unit,
     showDragHandle: Boolean,
 ) {
-    var confirmSharedDeletion by remember(state.editingWorkId) { mutableStateOf(false) }
+    var confirmDeletion by remember(state.editingWorkId) { mutableStateOf(false) }
+    var confirmedMove by remember(state.editingWorkId, state.workProjectId) { mutableStateOf<WorkProjectMove?>(null) }
+    var deleting by remember { mutableStateOf(false) }
     var showProjectEditor by remember { mutableStateOf(false) }
     var showDurationPicker by rememberSaveable { mutableStateOf(false) }
-    fun delete(confirmed: Boolean) {
-        onCancel()
-        onDelete(confirmed) { _ -> }
-    }
+    val isSharedWork = state.editingWorkId?.let { it in state.sharedWorkIds } == true
     val selectedProjectId = state.workProjectId?.takeIf { id -> state.projects.any { it.id == id } }
         ?: state.projects.firstOrNull()?.id
-    val canSave = selectedProjectId != null &&
+    val moveBlocked = state.pendingProjectMove != WorkProjectMove.NONE && state.editingWorkSyncIndicator != null
+    val canSave = !moveBlocked && selectedProjectId != null &&
         runCatching { LocalDate.parse(state.workDate) }.isSuccess &&
         runCatching { LocalTime.parse(state.workStartTime) }.isSuccess &&
         manualWorkDurationSeconds(state.workHours.toIntOrNull(), state.workMinutes.toIntOrNull()) != null
 
+    val exit = rememberDraftExitGuard(
+        state.editingWorkId,
+        draftKey(state.workDate, state.workStartTime, state.workEndTime, state.workHours, state.workMinutes,
+            state.workDescription, selectedProjectId, state.selectedPlannorTaskId),
+        onDismiss,
+    )
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!deleting) exit.requestClose() },
+        sheetState = rememberModalBottomSheetState(
+            confirmValueChange = { it != SheetValue.Hidden || (!deleting && exit.allowHide()) },
+        ),
         dragHandle = if (showDragHandle) {
             { BottomSheetDefaults.DragHandle(modifier = Modifier.testTag(WORK_ENTRY_DRAG_HANDLE_TAG)) }
         } else {
@@ -120,29 +136,22 @@ internal fun WorkEntrySheet(
                 description = state.workDescription,
                 onDescriptionChange = onUpdateWorkDescription,
                 isEditing = state.editingWorkId != null,
-                canSave = canSave,
-                onSave = onSubmit,
-                onDelete = {
-                    if (state.editingWorkId?.let { it in state.sharedWorkIds } == true) confirmSharedDeletion = true
-                    else delete(false)
+                canClose = !deleting,
+                onClose = exit.requestClose,
+                canSave = canSave && !deleting,
+                onSave = {
+                    when (state.pendingProjectMove) {
+                        WorkProjectMove.TO_CLOUD, WorkProjectMove.TO_LOCAL -> confirmedMove = state.pendingProjectMove
+                        else -> onSubmit(state.pendingProjectMove)
+                    }
                 },
+                onDelete = { confirmDeletion = true },
                 onSubmitPeriod = onSubmitPeriod,
                 onOpenDurationPicker = { showDurationPicker = true },
             )
-            state.error?.let { error ->
-                Text(
-                    text = stringResource(
-                        when (error) {
-                            TimnorHomeError.INVALID_PROJECT -> Res.string.invalid_project
-                            TimnorHomeError.INVALID_HOURLY_RATE -> Res.string.invalid_hourly_rate
-                            TimnorHomeError.INVALID_WORK -> Res.string.invalid_work
-                            TimnorHomeError.STORAGE -> Res.string.storage_error
-                            TimnorHomeError.ACTIVE_STOPWATCH_PROJECT -> Res.string.stopwatch_project_locked
-                        },
-                    ),
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
+            if (moveBlocked) Text(stringResource(Res.string.move_work_wait_pending),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            WorkEntryError(state.error)
         }
     }
     if (showDurationPicker) {
@@ -176,23 +185,65 @@ internal fun WorkEntrySheet(
             onDismiss = { showProjectEditor = false; onCancelProject() },
         )
     }
-    if (confirmSharedDeletion) {
-        AlertDialog(
-            onDismissRequest = { confirmSharedDeletion = false },
-            title = { Text(stringResource(Res.string.delete_work_title)) },
-            text = { Text(stringResource(Res.string.delete_shared_work_confirmation)) },
-            confirmButton = {
-                TextButton(onClick = { confirmSharedDeletion = false; delete(true) }) {
-                    Text(stringResource(Res.string.delete))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmSharedDeletion = false }) {
-                    Text(stringResource(Res.string.cancel))
+    exit.Confirmation()
+    confirmedMove?.let { move ->
+        WorkProjectMoveConfirmation(
+            move = move,
+            onDismiss = { confirmedMove = null },
+            onConfirm = { confirmedMove = null; onSubmit(move) },
+        )
+    }
+    if (confirmDeletion) {
+        DeleteWorkConfirmation(
+            shared = isSharedWork,
+            deleting = deleting,
+            onDismiss = { confirmDeletion = false },
+            onDelete = {
+                if (!deleting) {
+                    deleting = true
+                    onDelete(isSharedWork) { saved ->
+                        deleting = false
+                        confirmDeletion = false
+                        if (saved) onCancel()
+                    }
                 }
             },
         )
     }
+}
+
+@Composable
+private fun DeleteWorkConfirmation(shared: Boolean, deleting: Boolean, onDismiss: () -> Unit, onDelete: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = { if (!deleting) onDismiss() },
+        title = { Text(stringResource(Res.string.delete_work_title)) },
+        text = { Text(stringResource(if (shared) Res.string.delete_shared_work_confirmation else Res.string.delete_work_confirmation)) },
+        confirmButton = {
+            TextButton(onClick = onDelete, enabled = !deleting) {
+                Text(stringResource(Res.string.delete), color = MaterialTheme.colorScheme.error)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !deleting) { Text(stringResource(Res.string.cancel)) }
+        },
+    )
+}
+
+@Composable
+private fun WorkEntryError(error: TimnorHomeError?) {
+    if (error == null) return
+    Text(
+        text = stringResource(when (error) {
+            TimnorHomeError.INVALID_PROJECT -> Res.string.invalid_project
+            TimnorHomeError.INVALID_HOURLY_RATE -> Res.string.invalid_hourly_rate
+            TimnorHomeError.INVALID_WORK -> Res.string.invalid_work
+            TimnorHomeError.STORAGE -> Res.string.storage_error
+            TimnorHomeError.ACTIVE_STOPWATCH_PROJECT -> Res.string.stopwatch_project_locked
+        }),
+        color = MaterialTheme.colorScheme.error,
+        style = MaterialTheme.typography.bodyMedium,
+        modifier = Modifier.testTag("work-entry-error"),
+    )
 }
 
 internal const val WORK_ENTRY_DRAG_HANDLE_TAG = "work-entry-sheet-drag-handle"

@@ -18,6 +18,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -152,6 +160,33 @@ fun AppNavHost(
                     onRestored = {},
                 )
             }
+            entry<AppRoute.Account> {
+                PlannorSettingsScreen(
+                    plannorConnectionViewModel,
+                    PlannorSettingsDestination.Account,
+                    onBack = { navigator.goBack() },
+                    showBack = false,
+                    onConnectRequired = navigator::openAccountRoot,
+                    onOpenProjects = { navigator.openAccountDestination(AppRoute.AccountProjects) },
+                    onCreateTime = { navigator.openAccountDestination(AppRoute.AccountCreateTime) },
+                )
+            }
+            entry<AppRoute.AccountProjects> {
+                PlannorSettingsScreen(
+                    plannorConnectionViewModel,
+                    PlannorSettingsDestination.Projects,
+                    onBack = { navigator.goBack() },
+                    onConnectRequired = navigator::openAccountRoot,
+                )
+            }
+            entry<AppRoute.AccountCreateTime> {
+                PlannorSettingsScreen(
+                    plannorConnectionViewModel,
+                    PlannorSettingsDestination.CreateTime,
+                    onBack = { navigator.goBack() },
+                    onConnectRequired = navigator::openAccountRoot,
+                )
+            }
             entry<AppRoute.PlannorAccount> {
                 PlannorSettingsScreen(
                     plannorConnectionViewModel,
@@ -197,37 +232,21 @@ fun AppNavHost(
         },
     )
 
+    val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     Scaffold(
+        modifier = Modifier.imePadding(),
         bottomBar = {
-            val items = listOf(
-                BottomBarItem(
-                    direction = AppRoute.Home,
-                    icon = homeIcon(filled = false),
-                    activeIcon = homeIcon(),
-                    label = stringResource(R.string.home_tab)
-                ),
-                BottomBarItem(
-                    direction = AppRoute.Stopwatch,
-                    icon = watchIcon(filled = false),
-                    activeIcon = watchIcon(),
-                    label = stringResource(R.string.stopwatch_tab)
+            if (!imeVisible) {
+                AppBottomNavigation(
+                    selected = navigationState.selectedTopLevelRoute,
+                    onSelect = { route ->
+                        if (route == AppRoute.Home && navigationState.selectedTopLevelRoute == AppRoute.Home) {
+                            homeReselectionCount++
+                        }
+                        PageNavigator(navigator).select(route)
+                    },
                 )
-            )
-
-            BottomBar(
-                items = items,
-                isCurrent = { route -> navigationState.selectedTopLevelRoute == route },
-                onSelect = { route: TopLevelRoute ->
-                    if (
-                        route == AppRoute.Home &&
-                        navigationState.selectedTopLevelRoute == AppRoute.Home
-                    ) {
-                        homeReselectionCount++
-                    }
-                    PageNavigator(navigator).select(route)
-                },
-                modifier = Modifier
-            )
+            }
         },
     ) { paddingValues ->
         val statusBarSurface = if (navigationState.selectedTopLevelRoute == AppRoute.Home) {
@@ -240,7 +259,23 @@ fun AppNavHost(
             onBack = { if (!navigator.goBack()) onExit() },
             modifier = Modifier
                 .background(statusBarSurface)
-                .padding(bottom = paddingValues.calculateBottomPadding()),
+                .padding(bottom = paddingValues.calculateBottomPadding())
+                .consumeWindowInsets(PaddingValues(bottom = paddingValues.calculateBottomPadding())),
         )
     }
+}
+
+@Composable
+private fun AppBottomNavigation(selected: TopLevelRoute, onSelect: (TopLevelRoute) -> Unit) {
+    val items = listOf(
+        BottomBarItem(direction = AppRoute.Home, icon = homeIcon(filled = false), activeIcon = homeIcon(), label = stringResource(R.string.home_tab)),
+        BottomBarItem(direction = AppRoute.Stopwatch, icon = watchIcon(filled = false), activeIcon = watchIcon(), label = stringResource(R.string.stopwatch_tab)),
+        BottomBarItem(
+            direction = AppRoute.Account,
+            icon = ImageVector.vectorResource(R.drawable.plannor_link_24),
+            activeIcon = ImageVector.vectorResource(R.drawable.plannor_link_24),
+            label = stringResource(R.string.plannor_tab),
+        ),
+    )
+    BottomBar(items = items, isCurrent = { it == selected }, onSelect = onSelect)
 }

@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -242,21 +243,18 @@ private fun DayCell(
                     color = monthColors.text,
                     fontWeight = FontWeight.SemiBold,
                 )
-                val hoursCountText = remember(hours) {
-                    val formatter = NumberFormat.getNumberInstance(Locale.getDefault()).apply {
+                val locale = LocalConfiguration.current.locales[0]
+                val formattedHours = remember(hours, locale) {
+                    val formatter = NumberFormat.getNumberInstance(locale).apply {
                         minimumFractionDigits = 0
                         maximumFractionDigits = 2
                         roundingMode = RoundingMode.HALF_UP
                     }
 
-                    val formattedHours = formatter.format(hours)
-
-                    if (hours == 0.0) {
-                        formattedHours
-                    } else {
-                        "${formattedHours}t"
-                    }
+                    formatter.format(hours)
                 }
+                val hoursCountText = if (hours == 0.0) formattedHours
+                    else stringResource(R.string.project_hours, formattedHours)
                 Text(
                     text = hoursCountText,
                     style = texts.labelMedium,
@@ -285,9 +283,9 @@ private fun buildMonthShareText(
     monthYear: YearMonth,
     totalHours: Double
 ): String {
-    val locale = Locale.Builder().setLanguage("nb").setRegion("NO").build()
-    val formatter = DateTimeFormatter.ofPattern("MMMM yyyy", locale)
-    val monthLabel = monthYear.format(formatter).lowercase(locale)
+    val locale = context.resources.configuration.locales[0]
+    val formatter = DateTimeFormatter.ofPattern("LLLL yyyy", locale)
+    val monthLabel = monthYear.format(formatter)
     val hoursLabel =
         if (totalHours == 1.0) context.getString(R.string.hour_singular) else context.getString(R.string.hour_plural)
 

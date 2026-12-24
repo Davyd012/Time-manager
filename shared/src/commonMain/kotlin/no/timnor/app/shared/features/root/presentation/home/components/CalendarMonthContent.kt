@@ -60,6 +60,9 @@ import no.timnor.app.shared.domain.time.utcLocalDateTimeFromEpochSeconds
 import no.timnor.app.shared.features.calendar.presentation.components.MonthShareSummaryKind
 import no.timnor.app.shared.features.calendar.presentation.components.formatMonthShareHours
 import no.timnor.app.shared.features.calendar.presentation.components.monthShareSummaryKind
+import no.timnor.app.shared.platform.locale.dateMonthName
+import no.timnor.app.shared.generated.resources.calendar_day_duration
+import no.timnor.app.shared.generated.resources.pay_decimal_separator
 import no.timnor.app.shared.generated.resources.Res
 import no.timnor.app.shared.generated.resources.arrow_back
 import no.timnor.app.shared.generated.resources.arrow_right
@@ -128,23 +131,24 @@ internal fun CalendarMonthContent(
             (project.hourlyRateOre != null || project.weekendHourlyRateOre != null)
     }
     val monthLabel = "${monthName(month.month)} ${month.year}"
+    val decimalSeparator = stringResource(Res.string.pay_decimal_separator).single()
     val monthSummary = when (monthShareSummaryKind(monthSeconds)) {
         MonthShareSummaryKind.NoHours -> stringResource(Res.string.summary_no_hours, monthLabel)
         MonthShareSummaryKind.Quiet -> stringResource(
             Res.string.summary_quiet_month,
             monthLabel,
-            formatMonthShareHours(monthSeconds),
+            formatMonthShareHours(monthSeconds, decimalSeparator),
             stringResource(if (monthSeconds == 3600L) Res.string.hour_singular else Res.string.hour_plural),
         )
         MonthShareSummaryKind.Normal -> stringResource(
             Res.string.summary_normal_month,
-            formatMonthShareHours(monthSeconds),
+            formatMonthShareHours(monthSeconds, decimalSeparator),
             stringResource(if (monthSeconds == 3600L) Res.string.hour_singular else Res.string.hour_plural),
             monthLabel,
         )
         MonthShareSummaryKind.Active -> stringResource(
             Res.string.summary_active_month,
-            formatMonthShareHours(monthSeconds),
+            formatMonthShareHours(monthSeconds, decimalSeparator),
             stringResource(if (monthSeconds == 3600L) Res.string.hour_singular else Res.string.hour_plural),
             monthLabel,
         )
@@ -294,7 +298,7 @@ internal fun CalendarMonthContent(
                             day.month == month.month && day.year == month.year
                         ) {
                             Text(
-                                text = "${day.day}. ${monthName(day.month)} · ${duration.full}",
+                                text = stringResource(Res.string.calendar_day_duration, day.day, dateMonthName(day.month), duration.full),
                                 modifier = Modifier.testTag("calendar-selected-duration").padding(spacing.small),
                                 style = MaterialTheme.typography.titleMedium,
                             )

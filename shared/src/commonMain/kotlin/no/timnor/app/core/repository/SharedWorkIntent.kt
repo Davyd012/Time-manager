@@ -24,4 +24,6 @@ data class SharedWorkIntent(
     val taskId: Int? = null,
     val reviewReason: String? = null,
     val detachedFromLocalWork: Boolean = false,
+    /** Null = ordinary edit; zero = remove cloud copy; positive = atomic cloud project move. */
+    val relocationTargetProjectId: Int? = null,
 )

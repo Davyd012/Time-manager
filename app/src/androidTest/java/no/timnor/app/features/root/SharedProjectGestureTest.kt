@@ -15,7 +15,6 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
-import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.swipe
@@ -42,13 +41,11 @@ class SharedProjectGestureTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun swipingProjectRightOpensEditor() {
+    fun projectMenuOpensEditor() {
         val viewModel = createViewModel()
         showStopwatch(viewModel)
         composeRule.onNodeWithTag("stopwatch-project-picker").performClick()
-        composeRule.onNodeWithTag("stopwatch-project-1").performTouchInput {
-            swipe(Offset(width * 0.1f, center.y), Offset(width * 0.95f, center.y))
-        }
+        openProjectAction("Rediger")
         composeRule.onNodeWithTag("project-editor").assertExists()
         composeRule.onNodeWithText("Rediger prosjekt").assertIsDisplayed()
         composeRule.onNodeWithText("Lagre endringer").assertIsDisplayed()
@@ -58,6 +55,10 @@ class SharedProjectGestureTest {
         composeRule.onNodeWithText("Helgesats").assertExists()
         composeRule.onNodeWithText("Lagre endringer").assertIsDisplayed()
         composeRule.onNodeWithText("Avbryt").performClick()
+        composeRule.onNodeWithText("Fortsett å redigere").performClick()
+        composeRule.onNodeWithTag("project-editor").assertIsDisplayed()
+        composeRule.onNodeWithText("Avbryt").performClick()
+        composeRule.onNodeWithText("Forkast").performClick()
         composeRule.onNodeWithTag("project-editor").assertDoesNotExist()
     }
 
@@ -100,8 +101,7 @@ class SharedProjectGestureTest {
 
     private fun openSchedule() {
         composeRule.onNodeWithTag("stopwatch-project-picker").performClick()
-        composeRule.onNodeWithTag("stopwatch-project-1")
-            .performCustomAccessibilityActionWithLabel("Rediger Test")
+        openProjectAction("Rediger")
         composeRule.onNodeWithText("Vanlig arbeidstid").performScrollTo().performClick()
     }
 
@@ -124,14 +124,14 @@ class SharedProjectGestureTest {
     }
 
     @Test
-    fun swipingProjectLeftDeletesIt() {
+    fun swipingProjectLeftDoesNotDeleteIt() {
         val viewModel = createViewModel()
         showStopwatch(viewModel)
         composeRule.onNodeWithTag("stopwatch-project-picker").performClick()
         composeRule.onNodeWithTag("stopwatch-project-1").performTouchInput {
             swipe(Offset(width * 0.9f, center.y), Offset(width * 0.05f, center.y))
         }
-        composeRule.waitUntil(5_000) { viewModel.state.value.projects.isEmpty() }
+        composeRule.onNodeWithTag("stopwatch-project-1").assertIsDisplayed()
     }
 
     @Test
@@ -140,32 +140,34 @@ class SharedProjectGestureTest {
         showStopwatch(viewModel)
         composeRule.onNodeWithTag("stopwatch-project-picker").performClick()
 
-        composeRule.onNodeWithTag("stopwatch-project-1")
-            .performCustomAccessibilityActionWithLabel("Rediger Test")
+        openProjectAction("Rediger")
 
         composeRule.onNodeWithTag("project-editor").assertExists()
     }
 
     @Test
-    fun accessibleDeleteActionDeletesProject() {
+    fun deleteRequiresConfirmationAndCancelPreservesProject() {
         val viewModel = createViewModel()
         showStopwatch(viewModel)
         composeRule.onNodeWithTag("stopwatch-project-picker").performClick()
 
-        composeRule.onNodeWithTag("stopwatch-project-1")
-            .performCustomAccessibilityActionWithLabel("Slett Test")
+        openProjectAction("Slett")
+        composeRule.onNodeWithText("Slette prosjekt?").assertIsDisplayed()
+        composeRule.onNodeWithText("Avbryt").performClick()
+        composeRule.onNodeWithTag("stopwatch-project-1").assertIsDisplayed()
+        openProjectAction("Slett")
+        composeRule.onNodeWithText("Slett").performClick()
 
         composeRule.waitUntil(5_000) { viewModel.state.value.projects.isEmpty() }
     }
 
     @Test
-    fun failedSwipeDeleteRestoresProjectAndShowsStorageError() {
+    fun failedConfirmedDeleteKeepsProjectAndShowsStorageError() {
         val viewModel = TimnorHomeViewModel(ProjectPersistence(failDelete = true), ProjectStopwatch())
         showStopwatch(viewModel)
         composeRule.onNodeWithTag("stopwatch-project-picker").performClick()
-        composeRule.onNodeWithTag("stopwatch-project-1").performTouchInput {
-            swipe(Offset(width * 0.9f, center.y), Offset(width * 0.05f, center.y))
-        }
+        openProjectAction("Slett")
+        composeRule.onNodeWithText("Slett").performClick()
 
         composeRule.waitUntil(5_000) { viewModel.state.value.error != null }
         composeRule.onNodeWithTag("stopwatch-project-1").assertIsDisplayed()
@@ -179,6 +181,11 @@ class SharedProjectGestureTest {
         composeRule.onNodeWithTag("stopwatch-project-picker").performClick()
 
         composeRule.onNodeWithText("Administrer prosjekter").assertDoesNotExist()
+    }
+
+    private fun openProjectAction(action: String) {
+        composeRule.onNodeWithContentDescription("Handlinger for Test").performClick()
+        composeRule.onNodeWithText(action).performClick()
     }
 
     private fun createViewModel() = TimnorHomeViewModel(ProjectPersistence(), ProjectStopwatch())

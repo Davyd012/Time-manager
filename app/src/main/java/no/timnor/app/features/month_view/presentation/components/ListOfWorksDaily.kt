@@ -205,11 +205,9 @@ fun NoJobsView(
     }
 }
 
-@SuppressLint("DefaultLocale")
-fun formatTime(seconds: Int): String {
-    return when {
-        seconds >= 3600 -> String.format("%.1fh", seconds / 3600.0) // hours
-        seconds >= 60 -> String.format("%.1fm", seconds / 60.0)     // minutes
-        else -> "$seconds s"                                         // seconds
-    }
+@Composable
+private fun formatTime(seconds: Int): String = when {
+    seconds >= 3600 -> stringResource(R.string.duration_decimal_hours, seconds / 3600.0)
+    seconds >= 60 -> stringResource(R.string.duration_decimal_minutes, seconds / 60.0)
+    else -> stringResource(R.string.duration_seconds, seconds)
 }

@@ -30,6 +30,16 @@ sealed interface AppRoute : NavKey {
     @Serializable
     data object Stopwatch : AppRoute, TopLevelRoute
 
+    @SerialName("org.examples.time_manager.navigation.AppRoute.Account")
+    @Serializable
+    data object Account : AppRoute, TopLevelRoute
+
+    @Serializable
+    data object AccountProjects : AppRoute
+
+    @Serializable
+    data object AccountCreateTime : AppRoute
+
     @SerialName("org.examples.time_manager.navigation.AppRoute.MonthView")
     @Serializable
     data class MonthView(
@@ -69,11 +79,12 @@ sealed interface AppRoute : NavKey {
 
 sealed interface TopLevelRoute : NavKey
 
-/** Saveable state for the two top-level destinations. */
+/** Saveable state for the top-level destinations. */
 class NavigationState(
     val homeStack: NavBackStack<NavKey>,
     val stopwatchStack: NavBackStack<NavKey>,
     selectedRoute: MutableState<NavKey>,
+    val accountStack: NavBackStack<NavKey> = NavBackStack(AppRoute.Account),
 ) {
     private val routeState = selectedRoute
     var selectedTopLevelRoute: TopLevelRoute
@@ -86,6 +97,7 @@ class NavigationState(
         get() = mapOf(
             AppRoute.Home to homeStack,
             AppRoute.Stopwatch to stopwatchStack,
+            AppRoute.Account to accountStack,
         )
 
     fun select(route: TopLevelRoute) {
@@ -109,7 +121,7 @@ class NavigationState(
         return if (selectedTopLevelRoute == AppRoute.Home) {
             decoratedStacks.getValue(AppRoute.Home)
         } else {
-            decoratedStacks.getValue(AppRoute.Home) + decoratedStacks.getValue(AppRoute.Stopwatch)
+            decoratedStacks.getValue(AppRoute.Home) + decoratedStacks.getValue(selectedTopLevelRoute)
         }
     }
 }
@@ -121,7 +133,8 @@ fun rememberNavigationState(): NavigationState {
     ) { mutableStateOf<NavKey>(AppRoute.Home) }
     val homeStack = rememberNavBackStack(AppRoute.Home)
     val stopwatchStack = rememberNavBackStack(AppRoute.Stopwatch)
-    return remember(homeStack, stopwatchStack, selectedRoute) {
-        NavigationState(homeStack, stopwatchStack, selectedRoute)
+    val accountStack = rememberNavBackStack(AppRoute.Account)
+    return remember(homeStack, stopwatchStack, accountStack, selectedRoute) {
+        NavigationState(homeStack, stopwatchStack, selectedRoute, accountStack)
     }
 }

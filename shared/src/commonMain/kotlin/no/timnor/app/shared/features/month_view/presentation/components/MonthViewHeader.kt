@@ -1,11 +1,11 @@
 package no.timnor.app.shared.features.month_view.presentation.components
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import kotlinx.datetime.LocalDate
 import no.timnor.app.shared.generated.resources.Res
+import no.timnor.app.shared.generated.resources.pay_decimal_separator
 import no.timnor.app.shared.generated.resources.back_to_home
 import no.timnor.app.shared.generated.resources.arrow_back
 import no.timnor.app.shared.domain.calendar.formatDayHours
@@ -57,6 +58,7 @@ internal fun MonthViewHeader(
     onSelectDate: (LocalDate) -> Unit,
     onBack: () -> Unit,
 ) {
+    val decimalSeparator = stringResource(Res.string.pay_decimal_separator).single()
     val weekdays = listOf(
         stringResource(Res.string.month_view_weekday_monday),
         stringResource(Res.string.month_view_weekday_tuesday),
@@ -116,18 +118,10 @@ internal fun MonthViewHeader(
                         } else snap(),
                         label = "monthViewDayCellScale",
                     )
-                    val containerColor by animateColorAsState(
-                        targetValue = if (selected) MaterialTheme.colorScheme.primaryContainer
-                        else MaterialTheme.colorScheme.surfaceContainerHigh,
-                        animationSpec = if (animationsEnabled) tween(160) else snap(),
-                        label = "monthViewDayCellContainerColor",
-                    )
-                    val contentColor by animateColorAsState(
-                        targetValue = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
-                        else MaterialTheme.colorScheme.onSurface,
-                        animationSpec = if (animationsEnabled) tween(160) else snap(),
-                        label = "monthViewDayCellContentColor",
-                    )
+                    // Keep both colors synchronized; dark/light opposing tones must not crossfade.
+                    val colors = MaterialTheme.colorScheme
+                    val containerColor = if (selected) colors.primaryContainer else colors.surfaceContainerHigh
+                    val contentColor = if (selected) colors.onPrimaryContainer else colors.onSurface
                     Surface(
                         onClick = { onSelectDate(date) },
                         modifier = Modifier
@@ -137,6 +131,7 @@ internal fun MonthViewHeader(
                         interactionSource = interactionSource,
                         color = containerColor,
                         contentColor = contentColor,
+                        border = if (selected) BorderStroke(1.dp, colors.onPrimaryContainer) else null,
                         shape = MaterialTheme.shapes.medium,
                     ) {
                         Column(
@@ -163,7 +158,7 @@ internal fun MonthViewHeader(
                             )
                             val seconds = secondsByDay[day] ?: 0
                             Text(
-                                formatDayHours(seconds.toLong()),
+                                formatDayHours(seconds.toLong(), decimalSeparator),
                                 style = MaterialTheme.typography.bodySmall,
                                 maxLines = 1,
                             )

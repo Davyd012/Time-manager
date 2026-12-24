@@ -22,11 +22,11 @@
     <string name="plannor_account_private_hours">Beskrivelse og timer forblir private i Timnor til de registreres som delte. Historiske timer lastes ikke opp automatisk.</string>
     <string name="plannor_account_identifier">Brukernavn eller e-post</string>
     <string name="plannor_account_password">Passord</string>
-    <string name="plannor_account_connect">Koble til Plannor</string>
+    <string name="plannor_account_connect">Logg inn</string>
     <string name="plannor_account_connected">Tilkoblet som %1$s</string>
     <string name="plannor_account_refresh">Oppdater prosjekter</string>
     <string name="plannor_account_sign_out">Koble fra</string>
-    <string name="plannor_account_projects">Tilgjengelige Plannor-prosjekter</string>
+    <string name="plannor_account_projects">Prosjekter</string>
     <string name="plannor_account_add_project">Legg til i Timnor</string>
     <string name="plannor_account_no_link">Ikke koblet</string>
     <string name="plannor_account_link_local">Koblet Timnor-prosjekt</string>
@@ -40,9 +40,9 @@
     <string name="plannor_account_project_checked">%1$s, valgt Plannor-prosjekt</string>
     <string name="plannor_account_project_unchecked">%1$s, ikke valgt Plannor-prosjekt</string>
     <string name="plannor_account_project_unavailable">Plannor-prosjekt utilgjengelig</string>
-    <string name="plannor_account_syncing">Synkroniserer delte timer…</string>
-    <string name="plannor_account_sync_success">Delte timer er synkronisert.</string>
-    <string name="plannor_account_sync_pending">Noen delte timer venter på tilkobling.</string>
+    <string name="plannor_account_syncing">Synkroniserer…</string>
+    <string name="plannor_account_sync_success">Timer synkronisert</string>
+    <string name="plannor_account_sync_pending">Timer venter på synkronisering</string>
     <string name="plannor_account_sync_review">%1$d delte timer trenger gjennomgang.</string>
     <string name="plannor_account_sync_error">Synkronisering mislyktes. Lokale timer er beholdt.</string>
     <string name="plannor_account_sync_retry">Prøv synkronisering igjen</string>
@@ -70,6 +70,8 @@
     <string name="no_projects">Ingen prosjekter ennå</string>
     <string name="unknown_project">Ukjent prosjekt</string>
     <string name="work_title">Registrer timer</string>
+    <string name="work_edit_title">Rediger timer</string>
+    <string name="work_save_entry">Lagre timer</string>
     <string name="work_date_hint">Dato</string>
     <string name="work_project_hint">Prosjekt</string>
     <string name="work_task_optional">Oppgave (valgfritt)</string>
@@ -98,7 +100,7 @@
     <string name="duration_decrease">Reduser %1$s</string>
     <string name="work_hours_hint">Timer</string>
     <string name="work_minutes_hint">Minutter</string>
-    <string name="work_start_time_hint">Starttid (TT:MM)</string>
+    <string name="work_start_time_hint">Starttid</string>
     <string name="work_end_time_hint">Sluttid</string>
     <string name="work_end_next_day">Sluttid er neste dag</string>
     <string name="work_description_hint">Beskrivelse</string>
@@ -120,9 +122,9 @@
     <string name="edit">Rediger</string>
     <string name="work_update">Oppdater registrering</string>
     <string name="work_save_changes">Lagre endringer</string>
-    <string name="work_period_registration">Perioderegistrering</string>
+    <string name="work_period_registration">Registrer flere dager</string>
     <string name="work_date_label">Dato</string>
-    <string name="work_date_header">%1$s, %2$s %3$s</string>
+    <string name="work_date_header">%1$s, %2$s. %3$s</string>
     <string name="work_period_label">Periode</string>
     <string name="work_period_select_range">Velg start- og sluttdato</string>
     <string name="work_period_select_range_title">Velg datointervall</string>
@@ -132,7 +134,7 @@
     <string name="work_time_details">Tidsdetaljer</string>
     <string name="stopwatch_title">Stoppeklokke</string>
     <string name="stopwatch_idle_status">Trykk på Start for å begynne</string>
-    <string name="stopwatch_running_status">Du sporer tid</string>
+    <string name="stopwatch_running_status">Registrerer tid</string>
     <string name="stopwatch_paused_status">Tidsregistrering satt på pause</string>
     <string name="stopwatch_start">Start</string>
     <string name="stopwatch_resume">Fortsett</string>
@@ -185,7 +187,7 @@
     <string name="calendar_hour_abbreviation">t</string>
     <string name="calendar_no_entries">Ingen registreringer denne måneden</string>
     <string name="calendar_day_no_entries">Ingen registreringer denne dagen</string>
-    <string name="month_empty_title">Ingen arbeidsføringer</string>
+    <string name="month_empty_title">Ingen registrerte timer</string>
     <string name="month_empty_description">Du har ingen registrerte timer denne dagen.</string>
     <string name="month_add_hours">Legg til timer</string>
     <string name="calendar_weekday_monday">Man</string>
@@ -297,4 +299,81 @@
     <string name="work_period_no_regular_days">Prosjektet har ingen arbeidsdager i denne perioden.</string>
     <string name="work_copy_to_today">Kopier timer til i dag</string>
     <string name="work_copy_success">Timene er kopiert til i dag.</string>
+    <string name="plannor_tab">Plannor</string>
+    <string name="plannor_sign_in_heading">Logg inn</string>
+    <string name="plannor_sign_in_description">Del timer med teamet ditt.</string>
+    <string name="plannor_show_password">Vis passord</string>
+    <string name="plannor_hide_password">Skjul passord</string>
+    <string name="plannor_sign_in_optional">Timnor fungerer også uten konto.</string>
+    <string name="plannor_privacy_summary">Personlige timer forblir private</string>
+    <string name="plannor_privacy_hide">Skjul personverninformasjon</string>
+    <string name="plannor_profile_connected">Tilkoblet</string>
+    <string name="plannor_profile_projects_selected">%1$d valgte prosjekter</string>
+    <string name="plannor_profile_empty_projects">Ingen tilgjengelige prosjekter</string>
+    <string name="plannor_profile_link_project">Koble prosjekt</string>
+    <string name="plannor_profile_linked_project">Koblet til %1$s</string>
+    <string name="plannor_profile_connecting">Logger inn…</string>
+    <string name="plannor_project_add_short">Legg til</string>
+    <string name="plannor_project_linked_short">Koblet prosjekt</string>
+    <string name="plannor_project_edit_link">Endre kobling</string>
+    <string name="plannor_project_add_accessibility">Legg til %1$s i Timnor</string>
+    <string name="plannor_project_link_accessibility">Koble %1$s til Timnor</string>
+    <string name="plannor_project_edit_accessibility">Endre kobling for %1$s</string>
+
+    <string name="plannor_hint_sign_in_title">Koble til Plannor</string>
+    <string name="plannor_hint_sign_in_body">Bruk Timnor alene, eller logg inn for å dele timer med teamet ditt.</string>
+    <string name="plannor_hint_projects_title">Velg hva du vil gjøre</string>
+    <string name="plannor_hint_projects_body">Velg prosjektene du vil bruke. Legg til oppretter et nytt prosjekt i Timnor. Koble prosjekt bruker et eksisterende.</string>
+    <string name="plannor_hint_sync_title">Timer synkronisert</string>
+    <string name="plannor_hint_sync_body">De delte timene er nå synlige under prosjektet i Plannor.</string>
+    <string name="plannor_hint_help">Vis hjelp</string>
+    <string name="plannor_hint_close">Lukk hjelp</string>
+    <string name="plannor_hint_done">Ferdig</string>
+    <string name="draft_discard_title">Forkaste endringene?</string>
+    <string name="draft_discard_body">Det du har endret i dette skjemaet, blir ikke lagret.</string>
+    <string name="draft_discard">Forkast</string>
+    <string name="draft_keep_editing">Fortsett å redigere</string>
+    <string name="stopwatch_project_actions">Handlinger for %1$s</string>
+    <string name="stopwatch_delete_named">Vil du slette «%1$s»? Registrerte timer beholdes.</string>
+    <string name="work_entry_help">Velg prosjekt og dato. Legg inn varighet eller sluttid, og trykk Lagre.</string>
+    <string name="home_hint_title">Registrer timer</string>
+    <string name="home_hint_body">Trykk på + for å registrere timer manuelt på valgt dato.</string>
+    <string name="stopwatch_hint_title">Velg prosjekt</string>
+    <string name="stopwatch_hint_body">Trykk på prosjektfeltet før du starter. Bruk ⋯ i listen for å redigere et prosjekt.</string>
+    <string name="work_form_close">Lukk</string>
+    <string name="plannor_account_sign_out_confirmation">Koble fra kontoen? Lokale data blir beholdt.</string>
+    <string name="plannor_account_sync_check_complete">Synkroniseringssjekk fullført</string>
+    <string name="move_work_cloud_title">Flytte til Plannor?</string>
+    <string name="move_work_cloud_description">Timeregistreringen synkroniseres til Plannor og blir synlig for autoriserte prosjektmedlemmer. Det private notatet forblir privat.</string>
+    <string name="move_work_cloud_confirm">Flytt og synkroniser</string>
+    <string name="move_work_local_title">Flytte til lokalt prosjekt?</string>
+    <string name="move_work_local_description">Timene beholdes i Timnor. Registreringen fjernes fra Plannor først når serveren bekrefter flyttingen.</string>
+    <string name="move_work_local_confirm">Flytt lokalt</string>
+    <string name="move_work_review">Flyttingen må kontrolleres. Timene er fortsatt lagret på enheten. Prøv på nytt når den opprinnelige registreringen og tilgangen er bekreftet.</string>
+    <string name="move_work_retry">Prøv flytting på nytt</string>
+    <string name="move_work_wait_pending">Løs den ventende synkroniseringen før du endrer prosjekt.</string>
+    <string name="work_timeline_title">Registrerte timer</string>
+    <string name="work_timeline_plannor_badge">Plannor</string>
+    <plurals name="work_timeline_entry_count">
+        <item quantity="one">%1$d registrering</item>
+        <item quantity="other">%1$d registreringer</item>
+    </plurals>
+    <string-array name="calendar_date_months">
+        <item>januar</item>
+        <item>februar</item>
+        <item>mars</item>
+        <item>april</item>
+        <item>mai</item>
+        <item>juni</item>
+        <item>juli</item>
+        <item>august</item>
+        <item>september</item>
+        <item>oktober</item>
+        <item>november</item>
+        <item>desember</item>
+    </string-array>
+    <string name="calendar_day_duration">%1$d. %2$s · %3$s</string>
+    <string name="duration_minute_abbreviation">min</string>
+    <string name="duration_second_abbreviation">sek</string>
+    <string name="format_locale_identifier">nb_NO</string>
 </resources>

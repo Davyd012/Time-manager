@@ -232,6 +232,7 @@ data class SharedWriteResult(
     val status: SharedWriteStatus,
     val entryId: String? = null,
     val errorCode: String? = null,
+    val projectTimeConfirmed: Boolean = false,
 )
 
 data class HistoricalTimeEntry(
@@ -1042,6 +1043,38 @@ class PlannorApi(
                         )
                         fetchEntry(token, requireNotNull(item.entryId))
                     }
+                    SharedTimeOperation.RELOCATE -> {
+                        val response = client.post(PLANNOR_API + "me/time-entries/${item.entryId}/relocate") {
+                            header(HttpHeaders.Authorization, "Bearer $token")
+                            contentType(ContentType.Application.Json)
+                            setBody(buildJsonObject {
+                                put("idempotencyKey", JsonPrimitive(requireNotNull(item.atomicIdempotencyKey)))
+                                put("sourceId", JsonPrimitive(requireNotNull(item.sourceId)))
+                                put("expectedEntryRevision", JsonPrimitive(requireNotNull(item.entryRevision)))
+                                put("allocationId", JsonPrimitive(requireNotNull(item.allocationId)))
+                                put("expectedAllocationRevision", JsonPrimitive(requireNotNull(item.allocationRevision)))
+                                put("targetProjectId", if (item.projectId == 0) JsonNull else JsonPrimitive(item.projectId))
+                                if (item.projectId > 0) {
+                                    put("taskId", item.taskId?.let(::JsonPrimitive) ?: JsonNull)
+                                    put("durationSeconds", JsonPrimitive(item.durationSeconds))
+                                    put("workDate", JsonPrimitive(item.workDate))
+                                    put("privateNote", item.privateNote?.let(::JsonPrimitive) ?: JsonNull)
+                                }
+                            })
+                        }
+                        requireSuccessOrThrow(response)
+                        if (item.projectId == 0) {
+                            check(response.status == HttpStatusCode.NoContent)
+                            localStore.delete(item.accountId, TYPE_ALLOCATION, requireNotNull(item.allocationId))
+                            localStore.delete(item.accountId, TYPE_OWNER_LINK, requireNotNull(item.allocationId))
+                            null
+                        } else {
+                            response.body<ApiEnvelope<RemoteTimeEntry>>().data.also {
+                                check(it.id == item.entryId && it.ownerId == item.accountId &&
+                                    it.sourceId == item.sourceId && it.revision == requireNotNull(item.entryRevision) + 1)
+                            }
+                        }
+                    }
                     SharedTimeOperation.UPDATE_ENTRY -> {
                         val response = client.patch(PLANNOR_API + "me/time-entries/${item.entryId}") {
                             header(HttpHeaders.Authorization, "Bearer $token")
@@ -1134,7 +1167,11 @@ class PlannorApi(
             if (entry == null) localStore.delete(item.accountId, TYPE_ENTRY, requireNotNull(item.entryId))
             else localStore.put(item.accountId, TYPE_ENTRY, entry.id, entry.toDomain(), PersonalTimeEntry.serializer(), now())
             persistOutbox(updated)
-            SharedWriteResult(commandKey(item), SharedWriteStatus.SYNCED, entry?.id ?: item.entryId)
+            SharedWriteResult(commandKey(item), SharedWriteStatus.SYNCED, entry?.id ?: item.entryId,
+                projectTimeConfirmed = entry != null && item.operation in setOf(
+                    SharedTimeOperation.CREATE_AND_ALLOCATE, SharedTimeOperation.ALLOCATE_EXISTING,
+                    SharedTimeOperation.UPDATE_ALLOCATION,
+                ))
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (error: ApiStatusException) {

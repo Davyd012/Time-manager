@@ -85,7 +85,6 @@ internal fun MonthViewEmptyState(
             Text(
                 stringResource(Res.string.month_empty_description),
                 style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Button(
                 onClick = onAddWork,

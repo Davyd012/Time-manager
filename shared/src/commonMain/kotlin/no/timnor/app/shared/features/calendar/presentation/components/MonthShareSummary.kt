@@ -10,9 +10,9 @@ internal fun monthShareSummaryKind(totalSeconds: Long): MonthShareSummaryKind = 
 }
 
 /** Mirrors the legacy NumberFormat configuration: at most two decimals, half-up rounding. */
-internal fun formatMonthShareHours(totalSeconds: Long): String {
+internal fun formatMonthShareHours(totalSeconds: Long, decimalSeparator: Char = ','): String {
     val hundredths = (totalSeconds.coerceAtLeast(0L) + 18L) / 36L
     val hours = hundredths / 100L
     val fraction = hundredths % 100L
-    return "$hours,${fraction.toString().padStart(2, '0')}"
+    return "$hours$decimalSeparator${fraction.toString().padStart(2, '0')}"
 }

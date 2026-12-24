@@ -150,4 +150,168 @@
     <string name="plannor_retry_shared_time">Check / retry</string>
     <string name="home_tab">Home</string>
     <string name="stopwatch_tab">Stopwatch</string>
+    <string name="plannor_tab">Plannor</string>
+    <string name="move_work_review">The move needs review. Your time is still on this device. Retry only after the original cloud entry and access are confirmed.</string>
+    <string name="move_work_retry">Retry move</string>
+    <string name="plannor_linked_project_picker">Plannor: %1$s</string>
+    <string name="plannor_share_minutes">Minutes</string>
+    <string name="plannor_existing_entries_title">Allocate from existing time</string>
+    <string name="plannor_correct_date">Correct date (YYYY-MM-DD)</string>
+    <string name="plannor_correct_seconds">Correct duration (seconds)</string>
+    <string name="plannor_refresh_allocations">Refresh shared hours</string>
+    <string name="plannor_allocation">%1$s · %2$s · %3$d sec</string>
+    <string name="plannor_allocation_selected">Selected · %1$s · %2$s · %3$d sec</string>
+    <string name="plannor_correct_allocation">Correct selected allocation</string>
+    <string name="plannor_existing_entry">%1$s · %2$d min available</string>
+    <string name="plannor_existing_entry_selected">Selected · %1$s · %2$d min available</string>
+    <string name="plannor_allocate_existing">Allocate selected time</string>
+    <string name="plannor_shared_time_synced">Time saved and allocated. Remaining: 0 minutes.</string>
+    <string name="plannor_shared_time_balance">Duration: %1$s minutes</string>
+    <string name="app_name">Timnor</string>
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete_cd">Delete</string>
+    <string name="stop">Stop</string>
+    <string name="resume">Resume</string>
+    <string name="working_notification_title">Work in progress</string>
+    <string name="remove_cd">Remove entry</string>
+    <string name="previous_month_cd">Previous month</string>
+    <string name="next_month_cd">Next month</string>
+    <string name="calendar_title">Calendar</string>
+    <string name="selected_projects">Selected projects</string>
+    <string name="reset">Reset</string>
+    <string name="share_month_cd">Share monthly summary</string>
+    <string name="total_month_prefix">Monthly total: %1$s</string>
+    <string name="duration_hours_minutes">%1$d h %2$d min</string>
+    <string name="hours_suffix">" h"</string>
+    <string name="share_chooser_title">Share</string>
+    <string name="summary_no_hours">No hours recorded in %1$s.\nNew month, new opportunities.</string>
+    <string name="summary_quiet_month">Summary for %1$s: %2$.2f %3$s recorded – a quiet month.</string>
+    <string name="summary_active_month">I worked a total of %1$.2f %2$s in %3$s – great effort!</string>
+    <string name="summary_normal_month">I worked a total of %1$.2f %2$s in %3$s.</string>
+    <string name="hour_singular">hour</string>
+    <string name="hour_plural">hours</string>
+    <string name="select_month_title">Choose month</string>
+    <string name="export_to_excel_title">Export to Excel</string>
+    <string name="export_to_excel_subtitle">Choose projects and month</string>
+    <string name="projects_label">Projects</string>
+    <string name="month_label">Month</string>
+    <string name="previous_year_cd">Previous year</string>
+    <string name="next_year_cd">Next year</string>
+    <string name="export_btn">Export</string>
+    <string-array name="months_array">
+        <item>January</item>
+        <item>February</item>
+        <item>March</item>
+        <item>April</item>
+        <item>May</item>
+        <item>June</item>
+        <item>July</item>
+        <item>August</item>
+        <item>September</item>
+        <item>October</item>
+        <item>November</item>
+        <item>December</item>
+    </string-array>
+    <string-array name="week_days_array">
+        <item>Monday</item>
+        <item>Tuesday</item>
+        <item>Wednesday</item>
+        <item>Thursday</item>
+        <item>Friday</item>
+        <item>Saturday</item>
+        <item>Sunday</item>
+    </string-array>
+    <string name="register_hours_title">Log hours</string>
+    <string name="project_label">Project</string>
+    <string name="time_date_label">Time and date</string>
+    <string name="time_details_label">Time and details</string>
+    <string name="hours_btn">Hours</string>
+    <string name="select_dates_btn">Choose dates</string>
+    <string name="day_btn">Day</string>
+    <string name="start_work_btn">Start work</string>
+    <string name="comment_label">Comment</string>
+    <string name="comment_placeholder">Enter a comment…</string>
+    <string name="period_registration_label">Period registration</string>
+    <string name="register_period_btn">Register period</string>
+    <string name="save_changes_btn">Save changes</string>
+    <string name="edit_period_btn">Edit period</string>
+    <string name="select_date_range_title">Select period</string>
+    <string name="date_label">Date</string>
+    <string name="period_label">Period</string>
+    <string name="done_btn">Done</string>
+    <string name="new_project_title">New project</string>
+    <string name="name_label">Name</string>
+    <string name="name_hint">My company</string>
+    <string name="description_label">Description</string>
+    <string name="description_hint">Short description</string>
+    <string name="new_project_btn">New project</string>
+    <string name="save_btn">Save</string>
+    <string name="stopwatch_idle_status">Ready to start</string>
+    <string name="stopwatch_running_status">Tracking time</string>
+    <string name="stopwatch_paused_status">Timer paused</string>
+    <string name="start_action">Start</string>
+    <string name="pause_action">Pause</string>
+    <string name="resume_action">Resume</string>
+    <string name="select_project_title">Choose project</string>
+    <string name="select_project_before_start">Choose a project before starting</string>
+    <string name="active_project_label">Active project</string>
+    <string name="selected_project_cd">Selected project</string>
+    <string name="no_projects_description">Create a project to record time.</string>
+    <string name="no_work_logs">No recorded hours</string>
+    <string name="no_work_logs_description">You have no recorded hours on this day.</string>
+    <string name="add_hours_btn">Add hours</string>
+    <string name="no_project">Unknown project</string>
+    <string name="create_project_first_msg">Create a project first</string>
+    <string name="create_project_and_register_msg">Create a project and record time</string>
+    <string name="click_me_action">Close</string>
+    <string name="calendar_closed_state">Calendar collapsed</string>
+    <string name="calendar_open_state">Calendar expanded</string>
+    <string name="open_calendar_action">Open calendar</string>
+    <string name="close_calendar_action">Close calendar</string>
+    <string name="export_action">Export hours</string>
+    <string name="project_filter_cd">Choose projects</string>
+    <string name="project_date_cd">Open month view</string>
+    <string name="project_filter_close_cd">Close project filter</string>
+    <string name="project_filter_title">Choose projects</string>
+    <string name="project_filter_search_hint">Search projects…</string>
+    <string name="project_filter_select_all">Select all</string>
+    <string name="project_hours">%1$s h</string>
+    <string name="input_tape_text_title">Enter text</string>
+    <string name="tape_text_hint">Text</string>
+    <string name="settings_title">Settings</string>
+    <string name="backup_restore_section">Backup and restore</string>
+    <string name="backup_restore_description">Save projects and hours to a file, or replace this device’s data from a backup.</string>
+    <string name="create_backup">Create backup</string>
+    <string name="restore_backup">Restore backup</string>
+    <string name="backup_storage_note">Backup files contain projects and hours in plain text. Keep them somewhere safe.</string>
+    <string name="backup_creating">Creating backup…</string>
+    <string name="backup_checking">Checking backup…</string>
+    <string name="backup_restoring">Restoring backup…</string>
+    <string name="backup_success">Backup saved.</string>
+    <string name="backup_invalid">This file is not a valid backup. Your data has not changed.</string>
+    <string name="backup_unsupported">This backup was created with a newer app version. Update the app and try again.</string>
+    <string name="backup_unreadable">Could not read the file. Choose another file and try again.</string>
+    <string name="backup_failure">Could not finish. Choose a location and try again.</string>
+    <string name="restore_failure">Could not restore the backup. Existing data is unchanged.</string>
+    <string name="restore_confirm_title">Replace current data?</string>
+    <string name="restore_confirm_message">This replaces all projects and hours on this device with the backup. This cannot be undone. Create a backup of the current data first if you want to keep it.</string>
+    <string name="restore_count">The backup contains %1$s and %2$s.</string>
+    <string name="backup_created_at">Created %1$s</string>
+    <string name="replace_data">Replace data</string>
+    <string name="timer_restore_block_title">The stopwatch is running</string>
+    <string name="timer_restore_block_message">Save or discard the current timer before restoring.</string>
+    <string name="go_to_timer">Go to stopwatch</string>
+    <plurals name="backup_projects_count">
+        <item quantity="one">%d project</item>
+        <item quantity="other">%d projects</item>
+    </plurals>
+    <plurals name="backup_works_count">
+        <item quantity="one">%d entry</item>
+        <item quantity="other">%d entries</item>
+    </plurals>
+    <string name="duration_decimal_hours">%1$.1f h</string>
+    <string name="duration_decimal_minutes">%1$.1f min</string>
+    <string name="duration_seconds">%1$d sec</string>
+    <string name="stopwatch_notification_channel">Stopwatch</string>
 </resources>

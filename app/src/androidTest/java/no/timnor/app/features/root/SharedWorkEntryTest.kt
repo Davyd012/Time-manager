@@ -6,6 +6,9 @@ import android.view.MotionEvent
 import android.view.InputDevice
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -122,7 +125,7 @@ class SharedWorkEntryTest {
         }
         composeRule.waitUntil(5_000) { viewModel.state.value.works.isNotEmpty() }
         composeRule.onNodeWithTag("work-entry-1").performClick()
-        composeRule.onNodeWithText("Registrer timer").assertIsDisplayed()
+        composeRule.onNodeWithText("Rediger timer").assertIsDisplayed()
         composeRule.onNodeWithTag("work-entry-sheet-drag-handle", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onAllNodesWithText("Avbryt").assertCountEquals(0)
         composeRule.onNodeWithTag("delete-work").performScrollTo()
@@ -131,8 +134,56 @@ class SharedWorkEntryTest {
             .assertWidthIsEqualTo(56.dp)
             .assertHeightIsEqualTo(56.dp)
         composeRule.onNodeWithTag("delete-work").performScrollTo().performClick()
+        composeRule.onNodeWithText("Slette registrering?").assertIsDisplayed()
+        composeRule.onNodeWithText("Slett").performClick()
         composeRule.waitUntil(5_000) { viewModel.state.value.works.isEmpty() }
         composeRule.onNodeWithTag("delete-work").assertDoesNotExist()
+    }
+
+    @Test
+    fun compactNewEntryHeaderHasCloseAndOptionalHelp() {
+        val date = LocalDate(2026, 11, 10)
+        val viewModel = TimnorHomeViewModel(EmptyPersistence(), IdleStopwatch(), date)
+        composeRule.setContent {
+            val state by viewModel.state.collectAsState()
+            TimnorTheme(darkTheme = true) {
+                TimnorHomeScreen(state = state, viewModel = viewModel, homeReselectionCount = 0, onMonthView = {})
+            }
+        }
+        composeRule.onNodeWithText("Legg til timer").performClick()
+        composeRule.onNodeWithTag("work-entry-header").assertIsDisplayed()
+        composeRule.onNodeWithTag("work-entry-close").assertIsDisplayed()
+        composeRule.onNodeWithTag("work-entry-help").performClick()
+        composeRule.onNodeWithText("Velg prosjekt og dato. Legg inn varighet eller sluttid, og trykk Lagre.")
+            .assertIsDisplayed()
+        composeRule.onNodeWithText("Ferdig").performClick()
+        composeRule.onNodeWithTag("save-work").performScrollTo().assertIsNotEnabled()
+        composeRule.onNodeWithTag("work-entry-close").performScrollTo().performClick()
+        composeRule.onNodeWithTag("work-entry-header").assertDoesNotExist()
+    }
+
+    @Test
+    fun largeTextEditorKeepsSaveAndDeleteReachable() {
+        val date = LocalDate(2026, 11, 10)
+        val viewModel = TimnorHomeViewModel(WorkPersistence(date), IdleStopwatch(), date)
+        composeRule.setContent {
+            val state by viewModel.state.collectAsState()
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
+                TimnorTheme(darkTheme = true) {
+                    TimnorHomeScreen(state = state, viewModel = viewModel, homeReselectionCount = 0, onMonthView = {})
+                }
+            }
+        }
+        composeRule.waitUntil(5_000) { viewModel.state.value.works.isNotEmpty() }
+        composeRule.onNodeWithTag("work-entry-1").performClick()
+        composeRule.onNodeWithTag("work-entry-close").assertIsDisplayed()
+        composeRule.onNodeWithTag("work-start-time-picker-field").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("work-end-time-picker-field").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("save-work").performScrollTo().assertIsDisplayed().assertIsEnabled()
+        composeRule.onNodeWithTag("delete-work").performScrollTo().assertIsDisplayed().performClick()
+        composeRule.onNodeWithText("Slette registrering?").assertIsDisplayed()
+        composeRule.onNodeWithText("Avbryt").performClick()
+        assertEquals(1, viewModel.state.value.works.size)
     }
 
     @Test
@@ -247,7 +298,7 @@ class SharedWorkEntryTest {
     }
 
     @Test
-    fun failedDeleteClosesEditorAndShowsStorageError() {
+    fun failedConfirmedDeleteKeepsEditorAndShowsStorageError() {
         val date = LocalDate(2026, 11, 10)
         val viewModel = TimnorHomeViewModel(WorkPersistence(date, failDelete = true), IdleStopwatch(), date)
         composeRule.setContent {
@@ -258,11 +309,39 @@ class SharedWorkEntryTest {
         }
         composeRule.waitUntil(5_000) { viewModel.state.value.works.isNotEmpty() }
         composeRule.onNodeWithTag("work-entry-1").performClick()
+        composeRule.onNodeWithTag("work-description").performScrollTo().performTextReplacement("unsaved draft")
         composeRule.onNodeWithTag("delete-work").performScrollTo().performClick()
+        composeRule.onNodeWithText("Slette registrering?").assertIsDisplayed()
+        composeRule.onNodeWithText("Slett").performClick()
 
         composeRule.waitUntil(5_000) { viewModel.state.value.error != null }
-        composeRule.onNodeWithTag("delete-work").assertDoesNotExist()
-        composeRule.onNodeWithText("Kunne ikke lagre endringene").assertIsDisplayed()
+        composeRule.onNodeWithTag("delete-work").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("work-entry-error").performScrollTo().assertIsDisplayed()
+        assertEquals(1, viewModel.state.value.works.size)
+        assertEquals("unsaved draft", viewModel.state.value.workDescription)
+    }
+
+    @Test
+    fun closingChangedWorkCanKeepEditingOrDiscardWithoutSaving() {
+        val date = LocalDate(2026, 11, 10)
+        val viewModel = TimnorHomeViewModel(WorkPersistence(date), IdleStopwatch(), date)
+        composeRule.setContent {
+            val state by viewModel.state.collectAsState()
+            TimnorTheme(darkTheme = false) {
+                TimnorHomeScreen(state = state, viewModel = viewModel, homeReselectionCount = 0, onMonthView = {})
+            }
+        }
+        composeRule.waitUntil(5_000) { viewModel.state.value.works.isNotEmpty() }
+        val original = viewModel.state.value.works.single().description
+        composeRule.onNodeWithTag("work-entry-1").performClick()
+        composeRule.onNodeWithTag("work-description").performScrollTo().performTextReplacement("Not saved")
+        composeRule.onNodeWithTag("work-entry-close").performScrollTo().performClick()
+        composeRule.onNodeWithText("Fortsett å redigere").performClick()
+        assertEquals("Not saved", viewModel.state.value.workDescription)
+        composeRule.onNodeWithTag("work-entry-close").performScrollTo().performClick()
+        composeRule.onNodeWithText("Forkast").performClick()
+        composeRule.onNodeWithTag("save-work").assertDoesNotExist()
+        assertEquals(original, viewModel.state.value.works.single().description)
     }
 
     @Test
@@ -430,11 +509,11 @@ class SharedWorkEntryTest {
         composeRule.waitUntil(5_000) { viewModel.state.value.works.isNotEmpty() }
         composeRule.onNodeWithTag("work-entry-1").performClick()
 
-        composeRule.onNodeWithText("Perioderegistrering").assertIsDisplayed().performClick()
+        composeRule.onNodeWithText("Registrer flere dager").assertIsDisplayed().performClick()
 
         composeRule.onNodeWithText("Velg start- og sluttdato").assertIsDisplayed()
         composeRule.onNodeWithText("Periode").assertIsDisplayed()
-        composeRule.onNodeWithText("Perioderegistrering").assertIsDisplayed()
+        composeRule.onNodeWithText("Registrer flere dager").assertIsDisplayed()
     }
 
     @Test
@@ -449,7 +528,7 @@ class SharedWorkEntryTest {
         }
         composeRule.waitUntil(5_000) { viewModel.state.value.works.isNotEmpty() }
         composeRule.onNodeWithTag("work-entry-1").performClick()
-        composeRule.onNodeWithText("Perioderegistrering").performScrollTo().performClick()
+        composeRule.onNodeWithText("Registrer flere dager").performScrollTo().performClick()
         composeRule.onNodeWithText("Velg start- og sluttdato").performClick()
 
         composeRule.onNodeWithText("Velg datointervall").assertIsDisplayed()

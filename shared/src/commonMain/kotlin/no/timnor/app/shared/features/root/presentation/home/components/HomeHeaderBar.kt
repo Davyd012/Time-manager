@@ -1,5 +1,7 @@
 package no.timnor.app.shared.features.root.presentation.home.components
 
+import no.timnor.app.shared.features.shared_hours.presentation.PlannorHint
+import no.timnor.app.shared.features.shared_hours.presentation.plannorHintAnchor
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -36,7 +38,8 @@ import no.timnor.app.shared.generated.resources.home_header_week
 import no.timnor.app.shared.generated.resources.Res
 import no.timnor.app.shared.generated.resources.export_spreadsheet
 import no.timnor.app.shared.generated.resources.icon_add
-import no.timnor.app.shared.generated.resources.icon_import_export
+import no.timnor.app.shared.platform.documents.excelExportIcon
+import no.timnor.app.shared.platform.locale.dateMonthName
 import no.timnor.app.shared.generated.resources.icon_settings
 import no.timnor.app.shared.generated.resources.month_add_hours
 import no.timnor.app.shared.generated.resources.settings_title
@@ -63,6 +66,7 @@ internal fun HomeHeaderBar(
     onExport: (() -> Unit)?,
     onAddWork: () -> Unit,
     modifier: Modifier = Modifier,
+    showHoursHint: Boolean = true,
 ) {
     val weekday = stringResource(
         when (selectedDate.dayOfWeek) {
@@ -102,7 +106,7 @@ internal fun HomeHeaderBar(
                     Res.string.home_header_date,
                     weekday,
                     selectedDate.day,
-                    monthName(selectedDate.month),
+                    dateMonthName(selectedDate.month),
                 ),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Medium,
@@ -126,7 +130,7 @@ internal fun HomeHeaderBar(
         if (onExport != null) {
             IconButton(onClick = onExport) {
                 Icon(
-                    painter = painterResource(Res.drawable.icon_import_export),
+                    painter = painterResource(excelExportIcon),
                     contentDescription = stringResource(Res.string.export_spreadsheet),
                     tint = MaterialTheme.colorScheme.onSurface,
                 )
@@ -135,6 +139,7 @@ internal fun HomeHeaderBar(
         FilledTonalIconButton(
             onClick = onAddWork,
             enabled = canAddWork,
+            modifier = plannorHintAnchor(PlannorHint.HomeHours, enabled = canAddWork && showHoursHint),
             colors = IconButtonDefaults.filledTonalIconButtonColors(
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,

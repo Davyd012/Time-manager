@@ -106,13 +106,10 @@ fun planSharedWorkReconciliation(
         return SharedWorkReconciliation.Conflict
     }
 
+    // Legacy project edits have no durable relocation consent. Do not remove a
+    // project allocation before a replacement can be made atomically.
     if (!intent.deleted && baseline.allocationProjectId != null && baseline.allocationProjectId != intent.projectId) {
-        if (remote.allocationId != null) return SharedWorkReconciliation.DeleteAllocation
-        val previousAllocationSeconds = baseline.allocationDurationSeconds ?: return SharedWorkReconciliation.Conflict
-        val desiredSeconds = minOf(previousAllocationSeconds, intent.durationSeconds)
-        val availableSeconds = remote.durationSeconds - remote.allocatedSeconds
-        if (desiredSeconds <= 0 || desiredSeconds > availableSeconds) return SharedWorkReconciliation.Conflict
-        return SharedWorkReconciliation.CreateAllocation(desiredSeconds, intent.taskId)
+        return SharedWorkReconciliation.Conflict
     }
 
     if (intent.deleted) {

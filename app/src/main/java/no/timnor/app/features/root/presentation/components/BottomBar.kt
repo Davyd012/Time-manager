@@ -13,7 +13,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import no.timnor.app.shared.ui.theme.timnorDimensions
+import no.timnor.app.shared.ui.theme.timnorSpacing
 import no.timnor.app.R
 import no.timnor.app.navigation.AppRoute
 import no.timnor.app.navigation.TopLevelRoute
@@ -32,7 +33,6 @@ fun BottomBar(
     Surface(
         modifier = modifier.fillMaxWidth().testTag("app-bottom-navigation"),
         color = colors.surface,
-        tonalElevation = 0.dp,
     ) {
         Row(
             modifier = Modifier
@@ -43,12 +43,12 @@ fun BottomBar(
                 .navigationBarsPadding()
 
                 // Minimum, ikke fast høyde.
-                .heightIn(min = 72.dp)
+                .heightIn(min = MaterialTheme.timnorDimensions.navigationBarMinHeight)
 
                 // Luft rundt selve navigasjonsinnholdet.
                 .padding(
-                    horizontal = 8.dp,
-                    vertical = 6.dp,
+                    horizontal = MaterialTheme.timnorSpacing.small,
+                    vertical = MaterialTheme.timnorSpacing.extraSmall,
                 ),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
