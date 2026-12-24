@@ -70,6 +70,8 @@
     <string name="no_projects">Ingen prosjekter ennå</string>
     <string name="unknown_project">Ukjent prosjekt</string>
     <string name="work_title">Registrer timer</string>
+    <string name="work_edit_title">Rediger timer</string>
+    <string name="work_save_entry">Lagre timer</string>
     <string name="work_date_hint">Dato</string>
     <string name="work_project_hint">Prosjekt</string>
     <string name="work_task_optional">Oppgave (valgfritt)</string>
@@ -98,7 +100,7 @@
     <string name="duration_decrease">Reduser %1$s</string>
     <string name="work_hours_hint">Timer</string>
     <string name="work_minutes_hint">Minutter</string>
-    <string name="work_start_time_hint">Starttid (TT:MM)</string>
+    <string name="work_start_time_hint">Starttid</string>
     <string name="work_end_time_hint">Sluttid</string>
     <string name="work_end_next_day">Sluttid er neste dag</string>
     <string name="work_description_hint">Beskrivelse</string>
@@ -120,7 +122,7 @@
     <string name="edit">Rediger</string>
     <string name="work_update">Oppdater registrering</string>
     <string name="work_save_changes">Lagre endringer</string>
-    <string name="work_period_registration">Perioderegistrering</string>
+    <string name="work_period_registration">Registrer flere dager</string>
     <string name="work_date_label">Dato</string>
     <string name="work_date_header">%1$s, %2$s %3$s</string>
     <string name="work_period_label">Periode</string>

@@ -235,4 +235,36 @@
         <item quantity="one">%1$d entry</item>
         <item quantity="other">%1$d entries</item>
     </plurals>
+    <string name="work_title">Register hours</string>
+    <string name="work_edit_title">Edit hours</string>
+    <string name="work_save_entry">Save hours</string>
+    <string name="work_save_changes">Save changes</string>
+    <string name="work_period_submit">Register period</string>
+    <string name="remove_work">Remove entry</string>
+    <string name="delete">Delete</string>
+    <string name="project_add">Add project</string>
+    <string name="work_project_hint">Project</string>
+    <string name="work_time_details">Time details</string>
+    <string name="work_period_registration">Register multiple days</string>
+    <string name="work_date_hint">Date</string>
+    <string name="work_description_hint">Description</string>
+    <string name="work_date_header">%1$s, %3$s %2$s</string>
+    <string name="done">Done</string>
+    <string name="work_period_range_label">%1$s / %2$s</string>
+    <string name="work_period_single_date">%1$s</string>
+    <string name="work_period_select_range">Select dates</string>
+    <string name="work_period_select_range_title">Select period</string>
+    <string name="calendar_month_january">January</string>
+    <string name="calendar_month_february">February</string>
+    <string name="calendar_month_march">March</string>
+    <string name="calendar_month_april">April</string>
+    <string name="calendar_month_may">May</string>
+    <string name="calendar_month_june">June</string>
+    <string name="calendar_month_july">July</string>
+    <string name="calendar_month_august">August</string>
+    <string name="calendar_month_september">September</string>
+    <string name="calendar_month_october">October</string>
+    <string name="calendar_month_november">November</string>
+    <string name="calendar_month_december">December</string>
+    <string name="work_period_label">Period</string>
 </resources>

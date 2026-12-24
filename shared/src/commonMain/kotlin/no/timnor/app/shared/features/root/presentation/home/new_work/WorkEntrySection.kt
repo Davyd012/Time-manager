@@ -2,16 +2,13 @@ package no.timnor.app.shared.features.root.presentation.home.new_work
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.ui.Alignment
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,7 +27,6 @@ import no.timnor.app.shared.domain.work.plannedWorkDays
 import no.timnor.app.shared.domain.work.formatWorkDateInput
 import no.timnor.app.shared.features.root.presentation.newProject.components.ProjectSelector
 import no.timnor.app.shared.generated.resources.Res
-import no.timnor.app.shared.generated.resources.project_add
 import no.timnor.app.shared.generated.resources.calendar_month_april
 import no.timnor.app.shared.generated.resources.calendar_month_august
 import no.timnor.app.shared.generated.resources.calendar_month_december
@@ -52,11 +48,10 @@ import no.timnor.app.shared.generated.resources.home_weekday_tuesday
 import no.timnor.app.shared.generated.resources.home_weekday_wednesday
 import no.timnor.app.shared.generated.resources.work_date_header
 import no.timnor.app.shared.generated.resources.work_period_range_label
+import no.timnor.app.shared.generated.resources.work_period_label
 import no.timnor.app.shared.generated.resources.work_period_single_date
-import no.timnor.app.shared.generated.resources.work_project_hint
 import no.timnor.app.shared.generated.resources.work_time_details
 import no.timnor.app.shared.generated.resources.work_task_optional
-import no.timnor.app.shared.generated.resources.work_title
 import no.timnor.app.shared.ui.theme.timnorSpacing
 import org.jetbrains.compose.resources.stringResource
 
@@ -84,6 +79,8 @@ internal fun WorkEntrySection(
     description: String,
     onDescriptionChange: (String) -> Unit,
     isEditing: Boolean,
+    canClose: Boolean,
+    onClose: () -> Unit,
     canSave: Boolean,
     onSave: () -> Unit,
     onDelete: () -> Unit,
@@ -107,15 +104,14 @@ internal fun WorkEntrySection(
     val dateHeader = PeriodHeader(periodRegistration, date, periodDates)
 
     Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.timnorSpacing.small)) {
-        Text(stringResource(Res.string.work_title), style = MaterialTheme.typography.titleLarge)
-        if (dateHeader.isNotBlank()) {
-            Text(dateHeader, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        WorkEntryHeader(
+            dateHeader = dateHeader,
+            isEditing = isEditing,
+            canClose = canClose,
+            onClose = onClose,
+        )
         editingSyncIndicator?.let { SharedWorkSyncLabel(it) }
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(Res.string.work_project_hint), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
-            TextButton(onClick = onCreateProject) { Text(stringResource(Res.string.project_add)) }
-        }
+        WorkEntryProjectHeader(onCreateProject)
         ProjectSelector(
             projects = projects,
             linkedPlannorProjectNames = linkedPlannorProjectNames,
@@ -211,7 +207,7 @@ private fun PeriodHeader(
     periodDates: List<LocalDate>,
 ): String = when {
     !periodRegistration -> localizedWorkDateHeader(date)
-    periodDates.isEmpty() -> ""
+    periodDates.isEmpty() -> stringResource(Res.string.work_period_label)
     periodDates.size == 1 -> stringResource(
         Res.string.work_period_single_date,
         localizedWorkDateHeader(periodDates.single().toString()),

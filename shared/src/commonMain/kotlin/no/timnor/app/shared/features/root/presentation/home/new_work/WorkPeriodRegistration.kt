@@ -64,8 +64,7 @@ internal fun WorkPeriodRegistrationSwitch(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.timnorSpacing.small),
     ) {
-        Text(stringResource(Res.string.work_period_registration))
-        Spacer(Modifier.weight(1f))
+        Text(stringResource(Res.string.work_period_registration), modifier = Modifier.weight(1f))
         Switch(checked = enabled, onCheckedChange = null)
     }
 }

@@ -7,9 +7,7 @@ import no.timnor.app.shared.features.root.presentation.forms.Confirmation
 import no.timnor.app.shared.features.root.presentation.forms.draftKey
 import no.timnor.app.shared.features.root.presentation.forms.rememberDraftExitGuard
 import androidx.compose.material3.SheetValue
-import no.timnor.app.shared.generated.resources.work_form_close
 import no.timnor.app.shared.generated.resources.delete_work_confirmation
-import no.timnor.app.shared.generated.resources.work_entry_help
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -116,16 +114,6 @@ internal fun WorkEntrySheet(
                 .padding(horizontal = MaterialTheme.timnorSpacing.medium, vertical = MaterialTheme.timnorSpacing.small),
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.timnorSpacing.medium),
         ) {
-            TextButton(onClick = exit.requestClose, enabled = !deleting, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(Res.string.work_form_close))
-            }
-            if (state.editingWorkId == null) {
-                Text(
-                    stringResource(Res.string.work_entry_help),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
             WorkEntrySection(
                 projects = state.projects,
                 linkedPlannorProjectNames = linkedPlannorProjectNames,
@@ -148,7 +136,9 @@ internal fun WorkEntrySheet(
                 description = state.workDescription,
                 onDescriptionChange = onUpdateWorkDescription,
                 isEditing = state.editingWorkId != null,
-                canSave = canSave,
+                canClose = !deleting,
+                onClose = exit.requestClose,
+                canSave = canSave && !deleting,
                 onSave = {
                     when (state.pendingProjectMove) {
                         WorkProjectMove.TO_CLOUD, WorkProjectMove.TO_LOCAL -> confirmedMove = state.pendingProjectMove
