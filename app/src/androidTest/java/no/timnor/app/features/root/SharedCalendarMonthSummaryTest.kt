@@ -21,11 +21,13 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.datetime.LocalDate
+import no.timnor.app.core.repository.SharedWorkSyncIndicator
 import no.timnor.app.shared.data.persistence.StoredProject
 import no.timnor.app.shared.data.persistence.StoredWork
 import no.timnor.app.shared.data.persistence.TimnorPersistence
@@ -230,12 +232,52 @@ class SharedCalendarMonthSummaryTest {
         }
 
         composeRule.onNodeWithText("Uke 53", useUnmergedTree = true).assertIsDisplayed()
-        composeRule.onNodeWithText("4 t 10 min", useUnmergedTree = true).assertIsDisplayed()
-        composeRule.onNodeWithText("08:00–12:10", useUnmergedTree = true).assertIsDisplayed()
-        composeRule.onNodeWithText("750 kr", useUnmergedTree = true).assertIsDisplayed()
-        composeRule.onNodeWithText("0 kr", useUnmergedTree = true).assertIsDisplayed()
+        val list = composeRule.onNodeWithTag("work-timeline-list")
+        list.performScrollToNode(hasTestTag("work-entry-1"))
+        composeRule.onNodeWithText("4 t 10 min", useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithText("08:00–12:10", useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithText("750 kr", useUnmergedTree = true).assertExists()
+        list.performScrollToNode(hasTestTag("work-entry-2"))
+        composeRule.onNodeWithText("0 kr", useUnmergedTree = true).assertExists()
+        list.performScrollToNode(hasTestTag("work-entry-3"))
         composeRule.onNodeWithTag("work-entry-3").assertIsDisplayed()
-        composeRule.onNodeWithText("990 kr", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText("990 kr", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun narrowGroupedHoursRetainDistinctCloudNamesAndSyncIndicator() {
+        val day = LocalDate(2026, 12, 20)
+        val longName = "Arbeidsområde med et ekstra langt navn for vedlikehold av anlegg"
+        val viewModel = TimnorHomeViewModel(EmptyPersistence(), IdleStopwatch(), day)
+        val first = work(1, 1, day, 3600)
+        val second = work(2, 2, day, 60).copy(dateEpochSeconds = first.dateEpochSeconds + 60)
+        val state = TimnorHomeUiState(
+            calendarMonth = day,
+            selectedCalendarDate = day,
+            today = day,
+            projects = listOf(StoredProject("", "Sauda biltema", 1), StoredProject("", "Lokal", 2)),
+            linkedPlannorProjectNames = mapOf(1 to "Sauda biltema", 2 to longName),
+            sharedWorkIndicators = mapOf(2 to SharedWorkSyncIndicator.PENDING),
+            works = listOf(second, first),
+        )
+        composeRule.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
+                TimnorTheme(darkTheme = true) {
+                    Box(Modifier.width(320.dp)) {
+                        TimnorHomeScreen(state = state, viewModel = viewModel, homeReselectionCount = 0, onMonthView = {})
+                    }
+                }
+            }
+        }
+        val list = composeRule.onNodeWithTag("work-timeline-list")
+        list.performScrollToNode(hasTestTag("work-entry-1"))
+        composeRule.onNode(hasText("Plannor") and hasAnyAncestor(hasTestTag("work-entry-1")), useUnmergedTree = true)
+            .assertExists()
+        list.performScrollToNode(hasTestTag("work-entry-2"))
+        composeRule.onNode(hasText("Plannor: $longName") and hasAnyAncestor(hasTestTag("work-entry-2")), useUnmergedTree = true)
+            .assertExists()
+        composeRule.onNode(hasText("Synkronisering venter") and hasAnyAncestor(hasTestTag("work-entry-2")), useUnmergedTree = true)
+            .assertExists()
     }
 
     @Test

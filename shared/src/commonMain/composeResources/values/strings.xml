@@ -350,4 +350,10 @@
     <string name="move_work_review">Flyttingen må kontrolleres. Timene er fortsatt lagret på enheten. Prøv på nytt når den opprinnelige registreringen og tilgangen er bekreftet.</string>
     <string name="move_work_retry">Prøv flytting på nytt</string>
     <string name="move_work_wait_pending">Løs den ventende synkroniseringen før du endrer prosjekt.</string>
+    <string name="work_timeline_title">Registrerte timer</string>
+    <string name="work_timeline_plannor_badge">Plannor</string>
+    <plurals name="work_timeline_entry_count">
+        <item quantity="one">%1$d registrering</item>
+        <item quantity="other">%1$d registreringer</item>
+    </plurals>
 </resources>

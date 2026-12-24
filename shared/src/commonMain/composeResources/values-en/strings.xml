@@ -229,4 +229,10 @@
     <string name="move_work_review">The move needs review. Your time is still on this device. Retry only after the original cloud entry and access are confirmed.</string>
     <string name="move_work_retry">Retry move</string>
     <string name="move_work_wait_pending">Resolve the pending sync before changing the project.</string>
+    <string name="work_timeline_title">Recorded hours</string>
+    <string name="work_timeline_plannor_badge">Plannor</string>
+    <plurals name="work_timeline_entry_count">
+        <item quantity="one">%1$d entry</item>
+        <item quantity="other">%1$d entries</item>
+    </plurals>
 </resources>
