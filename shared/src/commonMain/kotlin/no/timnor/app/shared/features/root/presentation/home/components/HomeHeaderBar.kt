@@ -39,6 +39,7 @@ import no.timnor.app.shared.generated.resources.Res
 import no.timnor.app.shared.generated.resources.export_spreadsheet
 import no.timnor.app.shared.generated.resources.icon_add
 import no.timnor.app.shared.platform.documents.excelExportIcon
+import no.timnor.app.shared.platform.locale.dateMonthName
 import no.timnor.app.shared.generated.resources.icon_settings
 import no.timnor.app.shared.generated.resources.month_add_hours
 import no.timnor.app.shared.generated.resources.settings_title
@@ -105,7 +106,7 @@ internal fun HomeHeaderBar(
                     Res.string.home_header_date,
                     weekday,
                     selectedDate.day,
-                    monthName(selectedDate.month),
+                    dateMonthName(selectedDate.month),
                 ),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Medium,

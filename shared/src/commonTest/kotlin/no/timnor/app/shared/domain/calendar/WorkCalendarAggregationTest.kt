@@ -10,6 +10,7 @@ class WorkCalendarAggregationTest {
         assertEquals("0", formatDayHours(0))
         assertEquals("1", formatDayHours(3_600))
         assertEquals("1.5", formatDayHours(5_400))
+        assertEquals("1,5", formatDayHours(5_400, ','))
     }
 
     @Test

@@ -6,9 +6,11 @@ import kotlin.test.assertEquals
 
 class MonthViewDurationFormatTest {
     @Test
-    fun durationUsesDecimalHoursAndMinutes() {
-        assertEquals("1,5h", formatMonthViewDuration(5_400))
-        assertEquals("1,5m", formatMonthViewDuration(90))
-        assertEquals("30 s", formatMonthViewDuration(30))
+    fun durationUsesLocalizedDecimalHoursMinutesAndSeconds() {
+        assertEquals("1,5 t", formatMonthViewDuration(5_400, ',', "t", "min", "sek"))
+        assertEquals("1.5 h", formatMonthViewDuration(5_400, '.', "h", "min", "sec"))
+        assertEquals("1,5 ч", formatMonthViewDuration(5_400, ',', "ч", "мин", "сек"))
+        assertEquals("1,5 мин", formatMonthViewDuration(90, ',', "ч", "мин", "сек"))
+        assertEquals("30 сек", formatMonthViewDuration(30, ',', "ч", "мин", "сек"))
     }
 }

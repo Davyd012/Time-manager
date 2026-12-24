@@ -17,7 +17,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
-import kotlinx.datetime.Month
 import no.timnor.app.shared.data.persistence.StoredProject
 import no.timnor.app.shared.features.shared_hours.domain.PlannorTaskOption
 import no.timnor.app.core.repository.SharedWorkSyncIndicator
@@ -26,19 +25,8 @@ import no.timnor.app.shared.domain.work.WeeklyWorkSchedule
 import no.timnor.app.shared.domain.work.plannedWorkDays
 import no.timnor.app.shared.domain.work.formatWorkDateInput
 import no.timnor.app.shared.features.root.presentation.newProject.components.ProjectSelector
+import no.timnor.app.shared.platform.locale.dateMonthName
 import no.timnor.app.shared.generated.resources.Res
-import no.timnor.app.shared.generated.resources.calendar_month_april
-import no.timnor.app.shared.generated.resources.calendar_month_august
-import no.timnor.app.shared.generated.resources.calendar_month_december
-import no.timnor.app.shared.generated.resources.calendar_month_february
-import no.timnor.app.shared.generated.resources.calendar_month_january
-import no.timnor.app.shared.generated.resources.calendar_month_july
-import no.timnor.app.shared.generated.resources.calendar_month_june
-import no.timnor.app.shared.generated.resources.calendar_month_march
-import no.timnor.app.shared.generated.resources.calendar_month_may
-import no.timnor.app.shared.generated.resources.calendar_month_november
-import no.timnor.app.shared.generated.resources.calendar_month_october
-import no.timnor.app.shared.generated.resources.calendar_month_september
 import no.timnor.app.shared.generated.resources.home_weekday_friday
 import no.timnor.app.shared.generated.resources.home_weekday_monday
 import no.timnor.app.shared.generated.resources.home_weekday_saturday
@@ -223,25 +211,11 @@ private fun PeriodHeader(
 private fun localizedWorkDateHeader(isoDate: String): String {
     val date = runCatching { LocalDate.parse(isoDate) }.getOrNull() ?: return isoDate
     val weekdayResource = fullWeekdayResource(date.dayOfWeek.ordinal)
-    val monthResource = when (date.month) {
-        Month.JANUARY -> Res.string.calendar_month_january
-        Month.FEBRUARY -> Res.string.calendar_month_february
-        Month.MARCH -> Res.string.calendar_month_march
-        Month.APRIL -> Res.string.calendar_month_april
-        Month.MAY -> Res.string.calendar_month_may
-        Month.JUNE -> Res.string.calendar_month_june
-        Month.JULY -> Res.string.calendar_month_july
-        Month.AUGUST -> Res.string.calendar_month_august
-        Month.SEPTEMBER -> Res.string.calendar_month_september
-        Month.OCTOBER -> Res.string.calendar_month_october
-        Month.NOVEMBER -> Res.string.calendar_month_november
-        Month.DECEMBER -> Res.string.calendar_month_december
-    }
     return stringResource(
         Res.string.work_date_header,
         stringResource(weekdayResource),
         date.day.toString().padStart(2, '0'),
-        stringResource(monthResource),
+        dateMonthName(date.month),
     )
 }
 

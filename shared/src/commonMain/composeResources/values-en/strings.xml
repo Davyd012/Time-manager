@@ -175,7 +175,7 @@
     <string name="project_regular_duration">%1$d h %2$d min</string>
     <string name="work_period_no_regular_days">This project has no scheduled workdays in this period.</string>
     <string name="work_copy_to_today">Copy hours to today</string>
-    <string name="work_copy_success">Hours copied to Today.</string>
+    <string name="work_copy_success">Hours copied to today.</string>
     <string name="plannor_tab">Plannor</string>
     <string name="plannor_sign_in_heading">Sign in</string>
     <string name="plannor_sign_in_description">Share hours with your team.</string>
@@ -235,17 +235,17 @@
         <item quantity="one">%1$d entry</item>
         <item quantity="other">%1$d entries</item>
     </plurals>
-    <string name="work_title">Register hours</string>
+    <string name="work_title">Log hours</string>
     <string name="work_edit_title">Edit hours</string>
     <string name="work_save_entry">Save hours</string>
     <string name="work_save_changes">Save changes</string>
-    <string name="work_period_submit">Register period</string>
+    <string name="work_period_submit">Log hours for period</string>
     <string name="remove_work">Remove entry</string>
     <string name="delete">Delete</string>
     <string name="project_add">Add project</string>
     <string name="work_project_hint">Project</string>
     <string name="work_time_details">Time details</string>
-    <string name="work_period_registration">Register multiple days</string>
+    <string name="work_period_registration">Log multiple days</string>
     <string name="work_date_hint">Date</string>
     <string name="work_description_hint">Description</string>
     <string name="work_date_header">%1$s, %3$s %2$s</string>
@@ -268,4 +268,112 @@
     <string name="calendar_month_december">December</string>
     <string name="work_period_label">Period</string>
     <string name="export_spreadsheet">Export Excel</string>
+    <string name="app_title">Timnor</string>
+    <string name="home_tab">Home</string>
+    <string name="projects_title">Projects</string>
+    <string name="project_name_hint">Project name</string>
+    <string name="project_description_hint">Description</string>
+    <string name="project_update">Update project</string>
+    <string name="invalid_project">Enter a project name</string>
+    <string name="no_projects">No projects yet</string>
+    <string name="unknown_project">Unknown project</string>
+    <string name="work_add">Save entry</string>
+    <string name="recent_work_title">Recent entries</string>
+    <string name="no_work">No entries yet</string>
+    <string name="invalid_work">Choose a project, date and positive duration</string>
+    <string name="storage_error">Could not save changes</string>
+    <string name="stopwatch_project_locked">Stop or save the stopwatch before deleting the active project.</string>
+    <string name="ok">OK</string>
+    <string name="delete_work_title">Delete entry?</string>
+    <string name="delete_work_confirmation">This entry will be permanently removed.</string>
+    <string name="delete_shared_work_confirmation">The entry and shared time allocation in Plannor will be deleted. The change will sync when you are connected.</string>
+    <string name="delete_project_title">Delete project?</string>
+    <string name="delete_project_confirmation">The project will be removed. Recorded hours are kept.</string>
+    <string name="edit">Edit</string>
+    <string name="work_update">Update entry</string>
+    <string name="work_date_label">Date</string>
+    <string name="stopwatch_title">Stopwatch</string>
+    <string name="stopwatch_cancel">Cancel</string>
+    <string name="stopwatch_save">Save time</string>
+    <string name="stopwatch_no_projects">Create a project to start</string>
+    <string name="calendar_title">Calendar</string>
+    <string name="calendar_show_month">Show month</string>
+    <string name="calendar_open_month_view">Open month view</string>
+    <string name="calendar_show_week">Show week</string>
+    <string name="calendar_closed_state">Calendar collapsed</string>
+    <string name="calendar_open_state">Calendar expanded</string>
+    <string name="open_calendar_action">Open calendar</string>
+    <string name="close_calendar_action">Close calendar</string>
+    <string name="calendar_scroll_mode_enable">Enable scrolling</string>
+    <string name="calendar_scroll_mode_disable">Enable calendar swipe</string>
+    <string name="project_hours">%1$s h</string>
+    <string name="calendar_previous_month">Previous month</string>
+    <string name="calendar_next_month">Next month</string>
+    <string name="share_chooser_title">Share</string>
+    <string name="summary_no_hours">No hours recorded in %1$s.\nNew month, new opportunities.</string>
+    <string name="summary_quiet_month">Summary for %1$s: %2$s %3$s recorded – a quiet month.</string>
+    <string name="summary_active_month">I worked a total of %1$s %2$s in %3$s – great effort!</string>
+    <string name="summary_normal_month">I worked a total of %1$s %2$s in %3$s.</string>
+    <string name="hour_singular">hour</string>
+    <string name="hour_plural">hours</string>
+    <string name="calendar_hour_abbreviation">h</string>
+    <string name="calendar_no_entries">No entries this month</string>
+    <string name="calendar_day_no_entries">No entries on this day</string>
+    <string name="month_empty_title">No recorded hours</string>
+    <string name="month_empty_description">You have no recorded hours on this day.</string>
+    <string name="month_add_hours">Add hours</string>
+    <string name="calendar_weekday_monday">Mon</string>
+    <string name="calendar_weekday_tuesday">Tue</string>
+    <string name="calendar_weekday_wednesday">Wed</string>
+    <string name="calendar_weekday_thursday">Thu</string>
+    <string name="calendar_weekday_friday">Fri</string>
+    <string name="calendar_weekday_saturday">Sat</string>
+    <string name="calendar_weekday_sunday">Sun</string>
+    <string name="calendar_weekday_monday_full">Monday</string>
+    <string name="calendar_weekday_tuesday_full">Tuesday</string>
+    <string name="calendar_weekday_wednesday_full">Wednesday</string>
+    <string name="calendar_weekday_thursday_full">Thursday</string>
+    <string name="calendar_weekday_friday_full">Friday</string>
+    <string name="calendar_weekday_saturday_full">Saturday</string>
+    <string name="calendar_weekday_sunday_full">Sunday</string>
+    <string name="month_view_weekday_monday">Mon</string>
+    <string name="month_view_weekday_tuesday">Tue</string>
+    <string name="month_view_weekday_wednesday">Wed</string>
+    <string name="month_view_weekday_thursday">Thu</string>
+    <string name="month_view_weekday_friday">Fri</string>
+    <string name="month_view_weekday_saturday">Sat</string>
+    <string name="month_view_weekday_sunday">Sun</string>
+    <string name="project_picker_title">Choose project</string>
+    <string name="select_project_title">Choose project</string>
+    <string name="select_project_before_start">Choose a project before starting</string>
+    <string name="active_project_label">Active project</string>
+    <string name="manage_projects">Manage projects</string>
+    <string name="edit_project_accessibility">Edit %1$s</string>
+    <string name="delete_project_accessibility">Delete %1$s</string>
+    <string name="share_backup">Share backup</string>
+    <string name="export_to_excel_title">Export to Excel</string>
+    <string name="export_to_excel_subtitle">Choose projects and month for the report.</string>
+    <string name="projects_label">Projects</string>
+    <string name="month_label">Month</string>
+    <string name="previous_year_cd">Previous year</string>
+    <string name="next_year_cd">Next year</string>
+    <string name="export_btn">Export</string>
+    <string-array name="calendar_date_months">
+        <item>January</item>
+        <item>February</item>
+        <item>March</item>
+        <item>April</item>
+        <item>May</item>
+        <item>June</item>
+        <item>July</item>
+        <item>August</item>
+        <item>September</item>
+        <item>October</item>
+        <item>November</item>
+        <item>December</item>
+    </string-array>
+    <string name="calendar_day_duration">%2$s %1$d · %3$s</string>
+    <string name="duration_minute_abbreviation">min</string>
+    <string name="duration_second_abbreviation">sec</string>
+    <string name="format_locale_identifier">en_US</string>
 </resources>

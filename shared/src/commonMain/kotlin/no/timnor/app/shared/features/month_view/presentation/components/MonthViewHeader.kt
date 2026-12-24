@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import kotlinx.datetime.LocalDate
 import no.timnor.app.shared.generated.resources.Res
+import no.timnor.app.shared.generated.resources.pay_decimal_separator
 import no.timnor.app.shared.generated.resources.back_to_home
 import no.timnor.app.shared.generated.resources.arrow_back
 import no.timnor.app.shared.domain.calendar.formatDayHours
@@ -57,6 +58,7 @@ internal fun MonthViewHeader(
     onSelectDate: (LocalDate) -> Unit,
     onBack: () -> Unit,
 ) {
+    val decimalSeparator = stringResource(Res.string.pay_decimal_separator).single()
     val weekdays = listOf(
         stringResource(Res.string.month_view_weekday_monday),
         stringResource(Res.string.month_view_weekday_tuesday),
@@ -156,7 +158,7 @@ internal fun MonthViewHeader(
                             )
                             val seconds = secondsByDay[day] ?: 0
                             Text(
-                                formatDayHours(seconds.toLong()),
+                                formatDayHours(seconds.toLong(), decimalSeparator),
                                 style = MaterialTheme.typography.bodySmall,
                                 maxLines = 1,
                             )

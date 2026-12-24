@@ -124,7 +124,7 @@
     <string name="work_save_changes">Lagre endringer</string>
     <string name="work_period_registration">Registrer flere dager</string>
     <string name="work_date_label">Dato</string>
-    <string name="work_date_header">%1$s, %2$s %3$s</string>
+    <string name="work_date_header">%1$s, %2$s. %3$s</string>
     <string name="work_period_label">Periode</string>
     <string name="work_period_select_range">Velg start- og sluttdato</string>
     <string name="work_period_select_range_title">Velg datointervall</string>
@@ -134,7 +134,7 @@
     <string name="work_time_details">Tidsdetaljer</string>
     <string name="stopwatch_title">Stoppeklokke</string>
     <string name="stopwatch_idle_status">Trykk på Start for å begynne</string>
-    <string name="stopwatch_running_status">Du sporer tid</string>
+    <string name="stopwatch_running_status">Registrerer tid</string>
     <string name="stopwatch_paused_status">Tidsregistrering satt på pause</string>
     <string name="stopwatch_start">Start</string>
     <string name="stopwatch_resume">Fortsett</string>
@@ -187,7 +187,7 @@
     <string name="calendar_hour_abbreviation">t</string>
     <string name="calendar_no_entries">Ingen registreringer denne måneden</string>
     <string name="calendar_day_no_entries">Ingen registreringer denne dagen</string>
-    <string name="month_empty_title">Ingen arbeidsføringer</string>
+    <string name="month_empty_title">Ingen registrerte timer</string>
     <string name="month_empty_description">Du har ingen registrerte timer denne dagen.</string>
     <string name="month_add_hours">Legg til timer</string>
     <string name="calendar_weekday_monday">Man</string>
@@ -358,4 +358,22 @@
         <item quantity="one">%1$d registrering</item>
         <item quantity="other">%1$d registreringer</item>
     </plurals>
+    <string-array name="calendar_date_months">
+        <item>januar</item>
+        <item>februar</item>
+        <item>mars</item>
+        <item>april</item>
+        <item>mai</item>
+        <item>juni</item>
+        <item>juli</item>
+        <item>august</item>
+        <item>september</item>
+        <item>oktober</item>
+        <item>november</item>
+        <item>desember</item>
+    </string-array>
+    <string name="calendar_day_duration">%1$d. %2$s · %3$s</string>
+    <string name="duration_minute_abbreviation">min</string>
+    <string name="duration_second_abbreviation">sek</string>
+    <string name="format_locale_identifier">nb_NO</string>
 </resources>

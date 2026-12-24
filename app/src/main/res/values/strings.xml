@@ -16,12 +16,12 @@
     <string name="duration_minutes">Minutter (0–59)</string>
     <string name="account_connected">Tilkoblet</string>
     <string name="account_local_privacy">Lokale timer deles bare når du velger det.</string>
-    <string name="allocation_count">Allokeringer: %1$d</string>
+    <string name="allocation_count">Fordelinger: %1$d</string>
     <string name="allocation_all_projects">Alle prosjekter</string>
-    <string name="allocation_filter_empty">Ingen allokeringer for dette prosjektet.</string>
+    <string name="allocation_filter_empty">Ingen fordelinger for dette prosjektet.</string>
     <string name="allocation_date_duration">%1$s · %2$s</string>
-    <string name="allocation_edit">Rediger allokering</string>
-    <string name="allocation_edit_unavailable">Denne allokeringen kan ikke endres her. Kontroller prosjekttilgang og oppdater listen.</string>
+    <string name="allocation_edit">Rediger fordeling</string>
+    <string name="allocation_edit_unavailable">Denne fordelingen kan ikke endres her. Kontroller prosjekttilgang og oppdater listen.</string>
     <string name="allocation_project_id">Prosjekt %1$d</string>
     <string name="allocation_task_id">Oppgave %1$d</string>
     <string name="entry_retry_refresh">Oppdater</string>
@@ -66,12 +66,12 @@
     </plurals>
     <string name="settings_share_time_title">Fordel timer</string>
     <string name="settings_share_time_summary">Del tidligere registrerte timer.</string>
-    <string name="settings_allocations_summary">Administrer allokeringer og gjennomgå synkronisering.</string>
+    <string name="settings_allocations_summary">Administrer fordelinger og gjennomgå synkronisering.</string>
     <string name="settings_plannor_disconnected">Ikke tilkoblet</string>
     <string name="settings_back_label">Tilbake til innstillinger</string>
     <string name="settings_backup_summary">Lagre eller erstatt prosjekter og timer fra en sikkerhetskopi.</string>
     <string name="settings_overview_back_label">Tilbake til hjem</string>
-    <string name="settings_no_allocations">Ingen delte allokeringer å vise.</string>
+    <string name="settings_no_allocations">Ingen delte fordelinger å vise.</string>
     <string name="plannor_connection_private">Du kan fortsette uten konto. Lokale timer lastes ikke opp automatisk. Du velger selv hva som deles med et Plannor-prosjekt.</string>
     <string name="plannor_identifier">Brukernavn eller e-post</string>
     <string name="plannor_password">Passord</string>
@@ -81,17 +81,17 @@
     <string name="plannor_search_projects">Søk i Plannor-prosjekter</string>
     <string name="plannor_refresh_projects">Oppdater prosjekter</string>
     <string name="plannor_sign_out">Koble fra</string>
-    <string name="plannor_project_selected">Valgt for Time Manager</string>
+    <string name="plannor_project_selected">Valgt for Timnor</string>
     <string name="plannor_project_accessibility">Plannor-prosjekt %1$s, %2$s</string>
     <string name="plannor_project_context_unknown">Plannor-prosjekt</string>
-    <string name="plannor_link_personal_project">Link til personlig prosjekt</string>
+    <string name="plannor_link_personal_project">Koble til lokalt prosjekt</string>
     <string name="plannor_add_project_to_timnor">Legg til som nytt prosjekt</string>
     <string name="plannor_work_needs_review">Noen delte timer trenger oppmerksomhet før synkroniseringen kan fullføres.</string>
     <string name="plannor_shared_review_title">Gjennomgå delte timer</string>
     <string name="plannor_shared_review_missing">Timen finnes ikke lenger i Plannor. Behold den lokalt eller del den på nytt?</string>
     <string name="plannor_shared_review_changed">Timnor og Plannor har ulike versjoner. Sammenlign dem og velg hvilken som skal beholdes.</string>
-    <string name="plannor_shared_review_allocations">Plannor-allokeringene er endret siden siste synkronisering.</string>
-    <string name="plannor_shared_review_access">Plannor-allokeringen er ikke tilgjengelig nå. Den lokale timen er beholdt; gjenopprett prosjektadgang eller synkroniser igjen senere.</string>
+    <string name="plannor_shared_review_allocations">Plannor-fordelingene er endret siden siste synkronisering.</string>
+    <string name="plannor_shared_review_access">Plannor-fordelingen er ikke tilgjengelig nå. Den lokale timen er beholdt; gjenopprett prosjektadgang eller synkroniser igjen senere.</string>
     <string name="plannor_shared_review_conflict">Denne timen kan ikke synkroniseres automatisk. Sammenlign versjonene.</string>
     <string name="plannor_shared_review_timnor_version">Timnor: %1$s · %2$d min</string>
     <string name="plannor_shared_review_plannor_version">Plannor: %1$s · %2$d min</string>
@@ -107,8 +107,8 @@
     <string name="plannor_shared_review_leave_remote">Behold Plannor-kopien</string>
     <string name="plannor_shared_review_dismiss">Fjern fra gjennomgang</string>
     <string name="plannor_shared_review_use_plannor">Bruk Plannor-versjonen</string>
-    <string name="plannor_shared_review_multi_allocation">Denne timen har flere allokeringer eller er flyttet til et annet Plannor-prosjekt. Timnor beholder den lokale timen mens allokeringene gjennomgås.</string>
-    <string name="plannor_unlink_personal_project">Ingen link</string>
+    <string name="plannor_shared_review_multi_allocation">Denne timen har flere fordelinger eller er flyttet til et annet Plannor-prosjekt. Timnor beholder den lokale timen mens fordelingene gjennomgås.</string>
+    <string name="plannor_unlink_personal_project">Fjern kobling</string>
     <string name="plannor_personal_project_linked">Koblet til %1$s</string>
     <string name="plannor_linked_project_picker">Plannor: %1$s</string>
     <string name="archived_project_label">Arkivert</string>
@@ -139,14 +139,14 @@
     <string name="plannor_correct_entry">Lagre retting</string>
     <string name="plannor_delete_entry">Slett privat registrering</string>
     <string name="plannor_delete_entry_title">Slette registreringen?</string>
-    <string name="plannor_delete_entry_message">Registreringen slettes bare hvis allokeringene er fjernet først.</string>
-    <string name="plannor_allocations_title">Delte allokeringer</string>
+    <string name="plannor_delete_entry_message">Registreringen slettes bare hvis fordelingene er fjernet først.</string>
+    <string name="plannor_allocations_title">Delte fordelinger</string>
     <string name="plannor_refresh_allocations">Oppdater delte timer</string>
     <string name="plannor_allocation">%1$s · %2$s · %3$d sek</string>
     <string name="plannor_allocation_selected">Valgt · %1$s · %2$s · %3$d sek</string>
-    <string name="plannor_correct_allocation">Rett valgt allokering</string>
-    <string name="plannor_delete_allocation">Fjern allokering</string>
-    <string name="plannor_delete_allocation_title">Fjerne allokeringen?</string>
+    <string name="plannor_correct_allocation">Rett valgt fordeling</string>
+    <string name="plannor_delete_allocation">Fjern fordeling</string>
+    <string name="plannor_delete_allocation_title">Fjerne fordelingen?</string>
     <string name="plannor_delete_allocation_message">Tiden blir tilgjengelig igjen på den private registreringen.</string>
     <string name="plannor_refresh_entries">Oppdater registreringer</string>
     <string name="plannor_existing_entry">%1$s · %2$d min tilgjengelig</string>
@@ -181,8 +181,8 @@
     <string name="reset">Nullstill</string>
     <string name="share_month_cd">Del månedsoversikt</string>
     <string name="total_month_prefix">Totalt for måneden: %1$s</string>
-    <string name="duration_hours_minutes">%1$d t %2$d m</string>
-    <string name="hours_suffix"> t</string>
+    <string name="duration_hours_minutes">%1$d t %2$d min</string>
+    <string name="hours_suffix">" t"</string>
     <string name="share_chooser_title">Del</string>
     <string name="summary_no_hours">Ingen timer registrert i %1$s.
 Ny måned, nye muligheter.</string>
@@ -236,7 +236,7 @@ Ny måned, nye muligheter.</string>
     <string name="home_tab">Hjem</string>
     <string name="stopwatch_tab">Stoppeklokke</string>
     <string name="stopwatch_idle_status">Trykk på Start for å begynne</string>
-    <string name="stopwatch_running_status">Du sporer tid</string>
+    <string name="stopwatch_running_status">Registrerer tid</string>
     <string name="stopwatch_paused_status">Tidsregistrering satt på pause</string>
     <string name="start_action">Start</string>
     <string name="pause_action">Pause</string>
@@ -246,7 +246,7 @@ Ny måned, nye muligheter.</string>
     <string name="active_project_label">Aktivt prosjekt</string>
     <string name="selected_project_cd">Valgt prosjekt</string>
     <string name="no_projects_description">Opprett et prosjekt for å registrere tid.</string>
-    <string name="no_work_logs">Ingen arbeidsføringer</string>
+    <string name="no_work_logs">Ingen registrerte timer</string>
     <string name="no_work_logs_description">Du har ingen registrerte timer denne dagen.</string>
     <string name="add_hours_btn">Legg til timer</string>
     <string name="no_project">Ukjent prosjekt</string>
@@ -301,4 +301,8 @@ Ny måned, nye muligheter.</string>
     <string name="plannor_tab">Plannor</string>
     <string name="move_work_review">Flyttingen må kontrolleres. Timene er fortsatt lagret på enheten. Prøv på nytt når den opprinnelige registreringen og tilgangen er bekreftet.</string>
     <string name="move_work_retry">Prøv flytting på nytt</string>
+    <string name="duration_decimal_hours">%1$.1f t</string>
+    <string name="duration_decimal_minutes">%1$.1f min</string>
+    <string name="duration_seconds">%1$d sek</string>
+    <string name="stopwatch_notification_channel">Stoppeklokke</string>
 </resources>

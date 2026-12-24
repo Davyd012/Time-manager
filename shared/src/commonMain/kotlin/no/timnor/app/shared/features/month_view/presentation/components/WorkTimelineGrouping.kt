@@ -14,23 +14,34 @@ internal fun monthViewWorksForDate(works: List<StoredWork>, date: LocalDate): Li
         .sortedBy(StoredWork::dateEpochSeconds)
         .toList()
 
-internal fun formatMonthViewDuration(seconds: Int, decimalSeparator: Char = ','): String = when {
+internal fun formatMonthViewDuration(
+    seconds: Int,
+    decimalSeparator: Char,
+    hourUnit: String,
+    minuteUnit: String,
+    secondUnit: String,
+): String = when {
     seconds >= 3_600 -> {
         val tenths = (seconds.toLong() * 10 + 1_800) / 3_600
-        "${tenths / 10}$decimalSeparator${tenths % 10}h"
+        "${tenths / 10}$decimalSeparator${tenths % 10} $hourUnit"
     }
     seconds >= 60 -> {
         val tenths = (seconds.toLong() * 10 + 30) / 60
-        "${tenths / 10}$decimalSeparator${tenths % 10}m"
+        "${tenths / 10}$decimalSeparator${tenths % 10} $minuteUnit"
     }
-    else -> "$seconds s"
+    else -> "$seconds $secondUnit"
 }
 
 internal fun workTimelineDurationLabel(
     seconds: Int,
     showDuration: Boolean,
-    decimalSeparator: Char = ',',
-): String? = if (showDuration) formatMonthViewDuration(seconds, decimalSeparator) else null
+    decimalSeparator: Char,
+    hourUnit: String,
+    minuteUnit: String,
+    secondUnit: String,
+): String? = if (showDuration) {
+    formatMonthViewDuration(seconds, decimalSeparator, hourUnit, minuteUnit, secondUnit)
+} else null
 
 internal fun workTimelineHourLabel(hour: Int): String =
     "${hour.toString().padStart(2, '0')}:00"

@@ -21,6 +21,7 @@
 		A20000000000000000000005 /* TimnorStopwatchNotifications.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimnorStopwatchNotifications.swift; sourceTree = "<group>"; };
 		A20000000000000000000006 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
 		A20000000000000000000007 /* nb */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = nb; path = nb.lproj/Localizable.strings; sourceTree = "<group>"; };
+		A20000000000000000000008 /* ru */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ru; path = ru.lproj/Localizable.strings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -69,6 +70,7 @@
 			children = (
 				A20000000000000000000006 /* en */,
 				A20000000000000000000007 /* nb */,
+				A20000000000000000000008 /* ru */,
 			);
 			name = Localizable.strings;
 			sourceTree = "<group>";
@@ -106,7 +108,7 @@
 			compatibilityVersion = "Xcode 15.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
-			knownRegions = (en, Base, nb,);
+			knownRegions = (en, Base, nb, ru,);
 			mainGroup = A40000000000000000000001;
 			productRefGroup = A40000000000000000000003 /* Products */;
 			projectDirPath = "";

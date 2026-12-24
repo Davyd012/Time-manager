@@ -41,7 +41,10 @@ import no.timnor.app.shared.generated.resources.plannor_link_24
 import no.timnor.app.shared.generated.resources.plannor_linked_project_label
 import no.timnor.app.shared.generated.resources.work_timeline_plannor_badge
 import no.timnor.app.shared.generated.resources.work_entry_time_range
-import no.timnor.app.shared.platform.locale.localizedDecimalSeparator
+import no.timnor.app.shared.generated.resources.pay_decimal_separator
+import no.timnor.app.shared.generated.resources.calendar_hour_abbreviation
+import no.timnor.app.shared.generated.resources.duration_minute_abbreviation
+import no.timnor.app.shared.generated.resources.duration_second_abbreviation
 import no.timnor.app.shared.ui.theme.timnorSpacing
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -63,7 +66,14 @@ internal fun WorkTimelineCard(
     val duration = if (showEntryDetails && showDuration) {
         workDurationLabel(work.time.toLong())
     } else {
-        workTimelineDurationLabel(work.time, showDuration, localizedDecimalSeparator())
+        workTimelineDurationLabel(
+            work.time,
+            showDuration,
+            stringResource(Res.string.pay_decimal_separator).single(),
+            stringResource(Res.string.calendar_hour_abbreviation),
+            stringResource(Res.string.duration_minute_abbreviation),
+            stringResource(Res.string.duration_second_abbreviation),
+        )
     }
     Surface(
         onClick = onClick,
