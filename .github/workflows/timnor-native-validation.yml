@@ -1,0 +1,74 @@
+name: Timnor native validation
+on:
+  push:
+    branches:
+      - qa/timnor-native-validation-20261224
+permissions:
+  contents: read
+concurrency:
+  group: timnor-native-validation-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  android:
+    if: github.repository == 'Davyd012/Time-manager' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - name: Checkout public validation branch
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch "qa/timnor-native-validation-20261224" https://github.com/Davyd012/Time-manager.git source
+          test "$(git -C source rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Validate SDK and translations
+        working-directory: source
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          java -version
+          test -f "$ANDROID_HOME/platforms/android-37/android.jar"
+          python3 scripts/check_localization.py
+          bash ./gradlew --version
+      - name: Compile debug app and tests
+        working-directory: source
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          bash ./gradlew :shared:compileAndroidMain :shared:testAndroidHostTest :app:testDebugUnitTest :app:assembleDebug :app:compileDebugAndroidTestKotlin --console=plain --no-daemon
+  ios:
+    if: github.repository == 'Davyd012/Time-manager' && github.event.repository.private == false
+    runs-on: macos-26
+    timeout-minutes: 100
+    steps:
+      - name: Checkout public validation branch
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch "qa/timnor-native-validation-20261224" https://github.com/Davyd012/Time-manager.git source
+          test "$(git -C source rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Select required toolchain
+        working-directory: source
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          test -d /Applications/Xcode_26.4.1.app
+          echo "DEVELOPER_DIR=/Applications/Xcode_26.4.1.app/Contents/Developer" >> "$GITHUB_ENV"
+          echo "JAVA_HOME=$(/usr/libexec/java_home -v 21)" >> "$GITHUB_ENV"
+          python3 scripts/check_localization.py
+      - name: Compile shared targets and run tests
+        working-directory: source
+        run: |
+          set -euo pipefail
+          export PATH="$JAVA_HOME/bin:$PATH"
+          java -version
+          xcodebuild -version
+          xcrun simctl list runtimes
+          test -f "$ANDROID_HOME/platforms/android-37/android.jar"
+          bash ./gradlew :shared:compileAndroidMain :shared:testAndroidHostTest :shared:compileKotlinIosArm64 :shared:compileKotlinIosSimulatorArm64 --console=plain --no-daemon
+          python3 scripts/run-with-timeout.py 3600 -- bash ./gradlew :shared:iosSimulatorArm64Test --console=plain
+      - name: Build unsigned simulator app
+        working-directory: source
+        run: |
+          set -euo pipefail
+          export PATH="$JAVA_HOME/bin:$PATH"
+          xcodebuild -project iosApp/Timnor.xcodeproj -scheme Timnor -configuration Debug -destination 'generic/platform=iOS Simulator' ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
