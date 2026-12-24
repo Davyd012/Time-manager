@@ -26,7 +26,8 @@ jobs:
           export JAVA_HOME="$JAVA_HOME_21_X64"
           export PATH="$JAVA_HOME/bin:$PATH"
           java -version
-          test -f "$ANDROID_HOME/platforms/android-37/android.jar"
+          ls "$ANDROID_HOME/platforms"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar" || test -f "$ANDROID_HOME/platforms/android-37/android.jar"
           python3 scripts/check_localization.py
           bash ./gradlew --version
       - name: Compile debug app and tests
@@ -63,7 +64,8 @@ jobs:
           java -version
           xcodebuild -version
           xcrun simctl list runtimes
-          test -f "$ANDROID_HOME/platforms/android-37/android.jar"
+          ls "$ANDROID_HOME/platforms"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar" || test -f "$ANDROID_HOME/platforms/android-37/android.jar"
           bash ./gradlew :shared:compileAndroidMain :shared:testAndroidHostTest :shared:compileKotlinIosArm64 :shared:compileKotlinIosSimulatorArm64 --console=plain --no-daemon
           python3 scripts/run-with-timeout.py 3600 -- bash ./gradlew :shared:iosSimulatorArm64Test --console=plain
       - name: Build unsigned simulator app
