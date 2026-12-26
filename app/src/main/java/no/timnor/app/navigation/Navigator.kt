@@ -68,7 +68,7 @@ class Navigator(private val state: NavigationState) {
                 else state.select(AppRoute.Home)
                 true
             }
-            AppRoute.Stopwatch -> {
+            AppRoute.Stopwatch, AppRoute.ProjectHub -> {
                 state.select(AppRoute.Home)
                 true
             }

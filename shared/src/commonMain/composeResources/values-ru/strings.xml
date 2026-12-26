@@ -377,4 +377,12 @@
     <string name="duration_minute_abbreviation">мин</string>
     <string name="duration_second_abbreviation">сек</string>
     <string name="format_locale_identifier">ru_RU</string>
+    <string name="account_tab">Аккаунт</string>
+    <string name="stopwatch_tab_short">Таймер</string>
+    <string name="work_all_projects">Все проекты</string>
+    <string name="work_local_project">Локально</string>
+    <string name="work_project_required">Выберите проект для сохранения</string>
+    <string name="work_add_for_project">Записать часы: %1$s</string>
+    <string name="work_recent_projects">Недавние проекты</string>
+    <string name="project_hub_actions">Действия: %1$s</string>
 </resources>

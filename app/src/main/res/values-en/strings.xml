@@ -149,7 +149,7 @@
     <string name="plannor_shared_time_access_revoked">You no longer have access to this project.</string>
     <string name="plannor_retry_shared_time">Check / retry</string>
     <string name="home_tab">Home</string>
-    <string name="stopwatch_tab">Stopwatch</string>
+    <string name="stopwatch_tab">Timer</string>
     <string name="plannor_tab">Plannor</string>
     <string name="move_work_review">The move needs review. Your time is still on this device. Retry only after the original cloud entry and access are confirmed.</string>
     <string name="move_work_retry">Retry move</string>
@@ -314,4 +314,5 @@
     <string name="duration_decimal_minutes">%1$.1f min</string>
     <string name="duration_seconds">%1$d sec</string>
     <string name="stopwatch_notification_channel">Stopwatch</string>
+    <string name="account_tab">Account</string>
 </resources>

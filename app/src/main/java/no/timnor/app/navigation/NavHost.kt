@@ -42,6 +42,7 @@ import no.timnor.app.features.sharedhours.PlannorSettingsDestination
 import no.timnor.app.shared.features.settings.domain.TimnorSettingsViewModel
 import no.timnor.app.shared.features.root.domain.TimnorHomeViewModel
 import no.timnor.app.shared.features.root.presentation.home.TimnorHomeScreen
+import no.timnor.app.shared.features.root.presentation.projects.TimnorProjectsScreen
 import no.timnor.app.shared.features.month_view.presentation.TimnorMonthViewScreen
 import no.timnor.app.shared.features.root.presentation.stopwatch.TimnorStopwatchScreen
 import no.timnor.app.features.root.presentation.components.BottomBar
@@ -106,6 +107,13 @@ fun AppNavHost(
                     },
                     onShareMonth = settingsViewModel::shareText,
                     onCalendarBackEnabledChange = { sharedCalendarBackEnabled = it },
+                    modifier = Modifier.statusBarsPadding(),
+                )
+            }
+            entry<AppRoute.ProjectHub> {
+                TimnorProjectsScreen(
+                    state = sharedHomeState,
+                    viewModel = sharedHomeViewModel,
                     modifier = Modifier.statusBarsPadding(),
                 )
             }
@@ -269,12 +277,18 @@ fun AppNavHost(
 private fun AppBottomNavigation(selected: TopLevelRoute, onSelect: (TopLevelRoute) -> Unit) {
     val items = listOf(
         BottomBarItem(direction = AppRoute.Home, icon = homeIcon(filled = false), activeIcon = homeIcon(), label = stringResource(R.string.home_tab)),
+        BottomBarItem(
+            direction = AppRoute.ProjectHub,
+            icon = ImageVector.vectorResource(R.drawable.baseline_work_outline_24),
+            activeIcon = ImageVector.vectorResource(R.drawable.baseline_work_outline_24),
+            label = stringResource(R.string.settings_projects_title),
+        ),
         BottomBarItem(direction = AppRoute.Stopwatch, icon = watchIcon(filled = false), activeIcon = watchIcon(), label = stringResource(R.string.stopwatch_tab)),
         BottomBarItem(
             direction = AppRoute.Account,
-            icon = ImageVector.vectorResource(R.drawable.plannor_link_24),
-            activeIcon = ImageVector.vectorResource(R.drawable.plannor_link_24),
-            label = stringResource(R.string.plannor_tab),
+            icon = ImageVector.vectorResource(R.drawable.account_outline),
+            activeIcon = ImageVector.vectorResource(R.drawable.baseline_person_24),
+            label = stringResource(R.string.account_tab),
         ),
     )
     BottomBar(items = items, isCurrent = { it == selected }, onSelect = onSelect)

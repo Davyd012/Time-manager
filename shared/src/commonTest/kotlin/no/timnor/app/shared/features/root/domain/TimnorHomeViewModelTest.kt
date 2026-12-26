@@ -40,6 +40,78 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class)
 class TimnorHomeViewModelTest {
     @Test
+    fun projectShortcutUsesTodayAndOnlyLoadsTappedProjectWithoutChangingHome() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val persistence = FakeTimnorPersistence()
+            persistence.upsertProject(StoredProject("", "A", 1))
+            persistence.upsertProject(StoredProject("", "B", 2))
+            val yesterday = LocalDate(2026, 12, 24)
+            val clock = object : Clock {
+                override fun now() = Instant.parse("2026-12-25T12:00:00Z")
+            }
+            val taskLoads = mutableListOf<Int>()
+            val model = TimnorHomeViewModel(persistence, FakeStopwatch(), yesterday,
+                loadLinkedPlannorTasks = { taskLoads.add(it); emptyList() }, clock = clock)
+            runCurrent()
+            model.beginProjectWork(2)
+            runCurrent()
+            val today = clock.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
+            assertEquals(today.toString(), model.state.value.workDate)
+            assertEquals(2, model.state.value.workProjectId)
+            assertEquals(yesterday, model.state.value.selectedCalendarDate)
+            assertEquals(listOf(2), taskLoads)
+            model.cancelWorkEdit()
+            model.beginManualWork()
+            assertEquals(yesterday.toString(), model.state.value.workDate)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun removedProjectNeverRedirectsExistingDraftOrPeriodToAnotherProject() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val persistence = FakeTimnorPersistence()
+            val a = StoredProject("", "A", 1)
+            val b = StoredProject("", "B", 2)
+            persistence.upsertProject(a)
+            persistence.upsertProject(b)
+            val model = TimnorHomeViewModel(persistence, FakeStopwatch())
+            runCurrent()
+            model.beginProjectWork(2)
+            model.updateWorkDate("2026-12-21")
+            model.updateWorkStartTime("09:00")
+            model.updateWorkDuration(2, 15)
+            model.updateWorkDescription("Keep this draft")
+            persistence.deleteProject(b)
+            runCurrent()
+            assertNull(model.state.value.workProjectId)
+            assertEquals("2026-12-21", model.state.value.workDate)
+            assertEquals("09:00", model.state.value.workStartTime)
+            assertEquals("2", model.state.value.workHours)
+            assertEquals("15", model.state.value.workMinutes)
+            assertEquals("Keep this draft", model.state.value.workDescription)
+            var saved: Boolean? = null
+            model.submitManualWork { saved = it }
+            assertEquals(false, saved)
+            model.submitManualWorkPeriod(listOf(LocalDate(2026, 12, 21))) { saved = it }
+            assertEquals(false, saved)
+            assertTrue(persistence.works.value.isEmpty())
+            model.selectWorkProject(1)
+            model.submitManualWork { saved = it }
+            runCurrent()
+            assertEquals(true, saved)
+            assertEquals(1, persistence.works.value.single().project)
+            assertEquals(8100, persistence.works.value.single().time)
+            assertEquals("Keep this draft", persistence.works.value.single().description)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
     fun projectRateDraftValidatesEnabledRatesAndCancelKeepsSavedRates() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
@@ -538,6 +610,7 @@ class TimnorHomeViewModelTest {
             runCurrent()
             viewModel.addProject("Research")
             runCurrent()
+            viewModel.beginManualWork()
             viewModel.updateWorkDescription("Weekly plan")
 
             viewModel.submitManualWorkPeriod(
@@ -740,6 +813,7 @@ class TimnorHomeViewModelTest {
             runCurrent()
             viewModel.addProject("Research")
             runCurrent()
+            viewModel.beginManualWork()
             var result: Boolean? = null
 
             viewModel.submitManualWorkPeriod(listOf(kotlinx.datetime.LocalDate(2026, 6, 8))) { result = it }

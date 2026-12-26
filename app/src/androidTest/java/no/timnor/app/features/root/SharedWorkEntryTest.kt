@@ -49,6 +49,7 @@ import no.timnor.app.shared.domain.time.utcEpochSecondsFromLocalDateTime
 import no.timnor.app.shared.domain.work.workDayCopies
 import no.timnor.app.shared.features.root.domain.TimnorHomeViewModel
 import no.timnor.app.shared.features.root.presentation.home.TimnorHomeScreen
+import no.timnor.app.shared.features.root.presentation.projects.TimnorProjectsScreen
 import no.timnor.app.shared.ui.theme.TimnorTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -57,6 +58,30 @@ import org.junit.Rule
 import org.junit.Test
 
 class SharedWorkEntryTest {
+    @Test
+    fun projectShortcutOpensTodaysEntryWithTappedProjectAndSearchCanChangeIt() {
+        val today = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
+        val yesterday = today.minus(1, DateTimeUnit.DAY)
+        val projects = listOf(StoredProject("", "First", 1), StoredProject("", "Second", 2))
+        val model = TimnorHomeViewModel(WorkPersistence(yesterday, projects = projects), IdleStopwatch(), yesterday)
+        composeRule.setContent {
+            val state by model.state.collectAsState()
+            TimnorTheme(darkTheme = false) { TimnorProjectsScreen(state, model) }
+        }
+        composeRule.waitUntil(5_000) { model.state.value.projects.size == 2 }
+        composeRule.onNodeWithTag("project-hub-log-2").performClick()
+        composeRule.runOnIdle {
+            assertEquals(2, model.state.value.workProjectId)
+            assertEquals(today.toString(), model.state.value.workDate)
+            assertEquals(yesterday, model.state.value.selectedCalendarDate)
+        }
+        composeRule.onNodeWithTag("project-selector-2").assertIsSelected().performClick()
+        composeRule.onNodeWithTag("work-project-search").performTextReplacement("First")
+        composeRule.onNodeWithTag("project-search-1").performClick()
+        composeRule.runOnIdle { assertEquals(1, model.state.value.workProjectId) }
+        composeRule.onNodeWithTag("save-work").assertIsNotEnabled()
+    }
+
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
@@ -103,11 +128,11 @@ class SharedWorkEntryTest {
         }
         composeRule.waitUntil(5_000) { viewModel.state.value.works.isNotEmpty() && 1 in viewModel.state.value.sharedWorkIds }
         composeRule.onNodeWithTag("work-entry-1").performClick()
-        composeRule.onNodeWithTag("delete-work").performScrollTo().performClick()
+        composeRule.onNodeWithTag("delete-work").assertIsDisplayed().performClick()
         composeRule.onNodeWithText("Slette registrering?").assertIsDisplayed()
         composeRule.onNodeWithText("Avbryt").performClick()
         assertEquals(1, viewModel.state.value.works.size)
-        composeRule.onNodeWithTag("delete-work").performScrollTo().performClick()
+        composeRule.onNodeWithTag("delete-work").assertIsDisplayed().performClick()
         composeRule.onNodeWithText("Slett").performClick()
         composeRule.waitUntil(5_000) { viewModel.state.value.works.isEmpty() }
         assertEquals(true, persistence.sharedDeletionConfirmed)
@@ -128,12 +153,12 @@ class SharedWorkEntryTest {
         composeRule.onNodeWithText("Rediger timer").assertIsDisplayed()
         composeRule.onNodeWithTag("work-entry-sheet-drag-handle", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onAllNodesWithText("Avbryt").assertCountEquals(0)
-        composeRule.onNodeWithTag("delete-work").performScrollTo()
+        composeRule.onNodeWithTag("delete-work").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Fjern", useUnmergedTree = true).assertExists()
         composeRule.onNodeWithTag("delete-work")
             .assertWidthIsEqualTo(56.dp)
             .assertHeightIsEqualTo(56.dp)
-        composeRule.onNodeWithTag("delete-work").performScrollTo().performClick()
+        composeRule.onNodeWithTag("delete-work").assertIsDisplayed().performClick()
         composeRule.onNodeWithText("Slette registrering?").assertIsDisplayed()
         composeRule.onNodeWithText("Slett").performClick()
         composeRule.waitUntil(5_000) { viewModel.state.value.works.isEmpty() }
@@ -157,7 +182,7 @@ class SharedWorkEntryTest {
         composeRule.onNodeWithText("Velg prosjekt og dato. Legg inn varighet eller sluttid, og trykk Lagre.")
             .assertIsDisplayed()
         composeRule.onNodeWithText("Ferdig").performClick()
-        composeRule.onNodeWithTag("save-work").performScrollTo().assertIsNotEnabled()
+        composeRule.onNodeWithTag("save-work").assertIsDisplayed().assertIsNotEnabled()
         composeRule.onNodeWithTag("work-entry-close").performScrollTo().performClick()
         composeRule.onNodeWithTag("work-entry-header").assertDoesNotExist()
     }
@@ -179,8 +204,8 @@ class SharedWorkEntryTest {
         composeRule.onNodeWithTag("work-entry-close").assertIsDisplayed()
         composeRule.onNodeWithTag("work-start-time-picker-field").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("work-end-time-picker-field").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithTag("save-work").performScrollTo().assertIsDisplayed().assertIsEnabled()
-        composeRule.onNodeWithTag("delete-work").performScrollTo().assertIsDisplayed().performClick()
+        composeRule.onNodeWithTag("save-work").assertIsDisplayed().assertIsDisplayed().assertIsEnabled()
+        composeRule.onNodeWithTag("delete-work").assertIsDisplayed().assertIsDisplayed().performClick()
         composeRule.onNodeWithText("Slette registrering?").assertIsDisplayed()
         composeRule.onNodeWithText("Avbryt").performClick()
         assertEquals(1, viewModel.state.value.works.size)
@@ -218,7 +243,7 @@ class SharedWorkEntryTest {
     }
 
     @Test
-    fun projectChoicesMatchLegacyChipHeightAndExposeSelection() {
+    fun projectChoicesExposeSelectionAndKeepSelectedProjectVisible() {
         val date = LocalDate(2026, 11, 10)
         val projects = listOf(
             StoredProject(description = "", name = "Test", id = 1),
@@ -239,10 +264,8 @@ class SharedWorkEntryTest {
         composeRule.onNodeWithTag("work-entry-1").performClick()
 
         composeRule.onNodeWithTag("project-selector-1")
-            .assertHeightIsEqualTo(48.dp)
             .assertIsSelected()
         composeRule.onNodeWithTag("project-selector-2")
-            .assertHeightIsEqualTo(48.dp)
             .assertIsNotSelected()
             .performClick()
         composeRule.waitUntil(5_000) { viewModel.state.value.workProjectId == 2 }
@@ -310,12 +333,12 @@ class SharedWorkEntryTest {
         composeRule.waitUntil(5_000) { viewModel.state.value.works.isNotEmpty() }
         composeRule.onNodeWithTag("work-entry-1").performClick()
         composeRule.onNodeWithTag("work-description").performScrollTo().performTextReplacement("unsaved draft")
-        composeRule.onNodeWithTag("delete-work").performScrollTo().performClick()
+        composeRule.onNodeWithTag("delete-work").assertIsDisplayed().performClick()
         composeRule.onNodeWithText("Slette registrering?").assertIsDisplayed()
         composeRule.onNodeWithText("Slett").performClick()
 
         composeRule.waitUntil(5_000) { viewModel.state.value.error != null }
-        composeRule.onNodeWithTag("delete-work").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("delete-work").assertIsDisplayed().assertIsDisplayed()
         composeRule.onNodeWithTag("work-entry-error").performScrollTo().assertIsDisplayed()
         assertEquals(1, viewModel.state.value.works.size)
         assertEquals("unsaved draft", viewModel.state.value.workDescription)
@@ -357,7 +380,7 @@ class SharedWorkEntryTest {
         composeRule.waitUntil(5_000) { viewModel.state.value.works.isNotEmpty() }
         composeRule.onNodeWithTag("work-entry-1").performClick()
         composeRule.onNodeWithTag("work-description").performScrollTo().performTextReplacement("Updated")
-        composeRule.onNodeWithTag("save-work").performScrollTo().performClick()
+        composeRule.onNodeWithTag("save-work").assertIsDisplayed().performClick()
         composeRule.waitUntil(5_000) { viewModel.state.value.works.single().description == "Updated" }
         composeRule.onNodeWithTag("save-work").assertDoesNotExist()
     }

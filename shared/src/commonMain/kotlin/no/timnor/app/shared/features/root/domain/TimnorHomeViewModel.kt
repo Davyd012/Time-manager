@@ -139,6 +139,7 @@ class TimnorHomeViewModel(
     val state: StateFlow<TimnorHomeUiState> = mutableState.asStateFlow()
     private var stopwatchSaveInProgress = false
     private var periodSaveInProgress = false
+    private var workTasksJob: kotlinx.coroutines.Job? = null
 
     init {
         viewModelScope.launch {
@@ -159,9 +160,13 @@ class TimnorHomeViewModel(
                         selectedProjectId = current.selectedProjectId
                             ?.takeIf { id -> projects.any { it.id == id } }
                             ?: projects.firstOrNull()?.id,
-                        workProjectId = current.workProjectId
-                            ?.takeIf { id -> projects.any { it.id == id } }
-                            ?: projects.firstOrNull()?.id,
+                        workProjectId = current.workProjectId?.takeIf { id -> projects.any { it.id == id } },
+                        linkedPlannorTasks = current.linkedPlannorTasks.takeIf {
+                            projects.any { it.id == current.workProjectId }
+                        }.orEmpty(),
+                        selectedPlannorTaskId = current.selectedPlannorTaskId.takeIf {
+                            projects.any { it.id == current.workProjectId }
+                        },
                         selectedCalendarProjectIds = current.selectedCalendarProjectIds?.let { selected ->
                             val allProjectIds = projects.mapTo(mutableSetOf(), StoredProject::id)
                             if (allProjectIds.isEmpty()) null
@@ -326,7 +331,7 @@ class TimnorHomeViewModel(
             }
             if (current.workProjectId == project.id) {
                 mutableState.update {
-                    it.copy(workProjectId = it.projects.firstOrNull { candidate -> candidate.id != project.id }?.id)
+                    it.copy(workProjectId = null, linkedPlannorTasks = emptyList(), selectedPlannorTaskId = null)
                 }
             }
         }
@@ -373,12 +378,22 @@ class TimnorHomeViewModel(
         mutableState.update { it.copy(workDescription = description, error = null) }
     }
 
-    fun beginManualWork() {
+    fun beginManualWork() = beginManualWorkForDate(mutableState.value.selectedCalendarDate, null)
+
+    /** The Projects shortcut uses today's date, independent of the Home calendar. */
+    fun beginProjectWork(projectId: Int? = null) =
+        beginManualWorkForDate(currentLocalDate(clock), projectId)
+
+    private fun beginManualWorkForDate(date: LocalDate, projectId: Int?) {
         mutableState.update { current ->
             current.copy(
-                workProjectId = current.workProjectId?.takeIf { id -> current.projects.any { it.id == id } }
-                    ?: current.projects.firstOrNull()?.id,
-                workDate = current.selectedCalendarDate.toString(),
+                workProjectId = if (projectId != null) {
+                    projectId.takeIf { id -> current.projects.any { it.id == id } }
+                } else {
+                    current.workProjectId?.takeIf { id -> current.projects.any { it.id == id } }
+                        ?: current.projects.firstOrNull()?.id
+                },
+                workDate = date.toString(),
                 workStartTime = "00:00",
                 workStartTimeManuallySet = false,
                 workEndTime = null,
@@ -518,7 +533,7 @@ class TimnorHomeViewModel(
                 appliedHourlyRateOre = existing?.takeIf { it.project == entry.project }?.appliedHourlyRateOre,
             )
         }
-        if (work == null) {
+        if (work == null || mutableState.value.projects.none { it.id == work.project }) {
             mutableState.update { it.copy(error = TimnorHomeError.INVALID_WORK) }
             onResult(false)
             return
@@ -613,7 +628,7 @@ class TimnorHomeViewModel(
     fun submitManualWorkPeriod(dates: List<LocalDate>, onResult: (Boolean) -> Unit = {}) {
         if (periodSaveInProgress) return
         val form = mutableState.value
-        val project = form.projects.firstOrNull { it.id == form.workProjectId } ?: form.projects.firstOrNull()
+        val project = form.projects.firstOrNull { it.id == form.workProjectId }
         val plannedDays = project?.let { plannedWorkDays(dates, it.weeklySchedule ?: WeeklyWorkSchedule.Default) }.orEmpty()
         if (project == null || plannedDays.isEmpty()) {
             mutableState.update { it.copy(error = TimnorHomeError.INVALID_WORK) }
@@ -669,6 +684,7 @@ class TimnorHomeViewModel(
     }
 
     fun cancelWorkEdit() {
+        workTasksJob?.cancel()
         mutableState.update {
             it.copy(
                 editingWorkId = null,
@@ -765,8 +781,15 @@ class TimnorHomeViewModel(
     }
 
     private fun loadTasksForLocalProject(localProjectId: Int, selectedTaskId: Int? = null) {
-        viewModelScope.launch {
-            val tasks = runCatching { loadLinkedPlannorTasks(localProjectId) }.getOrDefault(emptyList())
+        workTasksJob?.cancel()
+        workTasksJob = viewModelScope.launch {
+            val tasks = try {
+                loadLinkedPlannorTasks(localProjectId)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                emptyList()
+            }
             mutableState.update { current ->
                 if (current.workProjectId != localProjectId) current
                 else current.copy(

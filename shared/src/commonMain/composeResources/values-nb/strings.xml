@@ -376,4 +376,12 @@
     <string name="duration_minute_abbreviation">min</string>
     <string name="duration_second_abbreviation">sek</string>
     <string name="format_locale_identifier">nb_NO</string>
+    <string name="account_tab">Konto</string>
+    <string name="stopwatch_tab_short">Klokke</string>
+    <string name="work_all_projects">Alle prosjekter</string>
+    <string name="work_local_project">Lokalt</string>
+    <string name="work_project_required">Velg et prosjekt for å lagre</string>
+    <string name="work_add_for_project">Registrer timer for %1$s</string>
+    <string name="work_recent_projects">Siste prosjekter</string>
+    <string name="project_hub_actions">Prosjekthandlinger for %1$s</string>
 </resources>

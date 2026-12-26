@@ -43,6 +43,7 @@ import no.timnor.app.shared.generated.resources.settings_title
 import no.timnor.app.shared.features.month_view.presentation.TimnorMonthViewScreen
 import no.timnor.app.shared.features.root.domain.TimnorHomeViewModel
 import no.timnor.app.shared.features.root.presentation.home.TimnorHomeScreen
+import no.timnor.app.shared.features.root.presentation.projects.TimnorProjectsScreen
 import no.timnor.app.shared.features.root.presentation.stopwatch.TimnorStopwatchScreen
 import no.timnor.app.shared.features.settings.presentation.TimnorSettingsSection
 import no.timnor.app.shared.features.settings.presentation.TimnorSettingsOverview
@@ -79,7 +80,7 @@ fun TimnorApp(
     }
 
     val spotlight = LocalPlannorSpotlight.current
-    val canHandlePlatformBack = spotlight?.isShowing == true || selectedTab == SharedAppTab.Plannor || (selectedTab == SharedAppTab.Home &&
+    val canHandlePlatformBack = spotlight?.isShowing == true || selectedTab == SharedAppTab.Plannor || selectedTab == SharedAppTab.Projects || (selectedTab == SharedAppTab.Home &&
         (homeRoute != SharedHomeRoute.Home || calendarBackEnabled))
     val handlePlatformBack: () -> Unit = {
         if (spotlight?.isShowing == true) {
@@ -140,6 +141,11 @@ fun TimnorApp(
                     },
                     onShareMonth = settingsViewModel::shareText,
                     onCalendarBackEnabledChange = { calendarBackEnabled = it },
+                    modifier = Modifier.padding(insets).consumeWindowInsets(insets),
+                )
+                SharedAppDestination.Projects -> TimnorProjectsScreen(
+                    state = state,
+                    viewModel = viewModel,
                     modifier = Modifier.padding(insets).consumeWindowInsets(insets),
                 )
                 SharedAppDestination.Stopwatch -> TimnorStopwatchScreen(

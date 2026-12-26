@@ -35,6 +35,9 @@ sealed interface AppRoute : NavKey {
     data object Account : AppRoute, TopLevelRoute
 
     @Serializable
+    data object ProjectHub : AppRoute, TopLevelRoute
+
+    @Serializable
     data object AccountProjects : AppRoute
 
     @Serializable
@@ -85,6 +88,7 @@ class NavigationState(
     val stopwatchStack: NavBackStack<NavKey>,
     selectedRoute: MutableState<NavKey>,
     val accountStack: NavBackStack<NavKey> = NavBackStack(AppRoute.Account),
+    val projectStack: NavBackStack<NavKey> = NavBackStack(AppRoute.ProjectHub),
 ) {
     private val routeState = selectedRoute
     var selectedTopLevelRoute: TopLevelRoute
@@ -98,6 +102,7 @@ class NavigationState(
             AppRoute.Home to homeStack,
             AppRoute.Stopwatch to stopwatchStack,
             AppRoute.Account to accountStack,
+            AppRoute.ProjectHub to projectStack,
         )
 
     fun select(route: TopLevelRoute) {
@@ -134,7 +139,8 @@ fun rememberNavigationState(): NavigationState {
     val homeStack = rememberNavBackStack(AppRoute.Home)
     val stopwatchStack = rememberNavBackStack(AppRoute.Stopwatch)
     val accountStack = rememberNavBackStack(AppRoute.Account)
-    return remember(homeStack, stopwatchStack, accountStack, selectedRoute) {
-        NavigationState(homeStack, stopwatchStack, selectedRoute, accountStack)
+    val projectStack = rememberNavBackStack(AppRoute.ProjectHub)
+    return remember(homeStack, stopwatchStack, accountStack, projectStack, selectedRoute) {
+        NavigationState(homeStack, stopwatchStack, selectedRoute, accountStack, projectStack)
     }
 }
