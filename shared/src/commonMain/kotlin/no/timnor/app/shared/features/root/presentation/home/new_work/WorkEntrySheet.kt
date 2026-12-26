@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.MaterialTheme
@@ -82,9 +80,11 @@ internal fun WorkEntrySheet(
     var deleting by remember { mutableStateOf(false) }
     var showProjectEditor by remember { mutableStateOf(false) }
     var showDurationPicker by rememberSaveable { mutableStateOf(false) }
+    val recentProjectIds = remember(state.works) {
+        state.works.sortedByDescending { it.dateEpochSeconds }.map { it.project }.distinct()
+    }
     val isSharedWork = state.editingWorkId?.let { it in state.sharedWorkIds } == true
     val selectedProjectId = state.workProjectId?.takeIf { id -> state.projects.any { it.id == id } }
-        ?: state.projects.firstOrNull()?.id
     val moveBlocked = state.pendingProjectMove != WorkProjectMove.NONE && state.editingWorkSyncIndicator != null
     val canSave = !moveBlocked && selectedProjectId != null &&
         runCatching { LocalDate.parse(state.workDate) }.isSuccess &&
@@ -94,12 +94,13 @@ internal fun WorkEntrySheet(
     val exit = rememberDraftExitGuard(
         state.editingWorkId,
         draftKey(state.workDate, state.workStartTime, state.workEndTime, state.workHours, state.workMinutes,
-            state.workDescription, selectedProjectId, state.selectedPlannorTaskId),
+            state.workDescription, state.workProjectId, state.selectedPlannorTaskId),
         onDismiss,
     )
     ModalBottomSheet(
         onDismissRequest = { if (!deleting) exit.requestClose() },
         sheetState = rememberModalBottomSheetState(
+            skipPartiallyExpanded = true,
             confirmValueChange = { it != SheetValue.Hidden || (!deleting && exit.allowHide()) },
         ),
         dragHandle = if (showDragHandle) {
@@ -110,12 +111,12 @@ internal fun WorkEntrySheet(
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().imePadding()
-                .verticalScroll(rememberScrollState())
                 .padding(horizontal = MaterialTheme.timnorSpacing.medium, vertical = MaterialTheme.timnorSpacing.small),
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.timnorSpacing.medium),
         ) {
             WorkEntrySection(
                 projects = state.projects,
+                recentProjectIds = recentProjectIds,
                 linkedPlannorProjectNames = linkedPlannorProjectNames,
                 sharedProjectIndicators = state.sharedWorkIndicatorsByProject,
                 editingSyncIndicator = state.editingWorkSyncIndicator,
@@ -148,10 +149,12 @@ internal fun WorkEntrySheet(
                 onDelete = { confirmDeletion = true },
                 onSubmitPeriod = onSubmitPeriod,
                 onOpenDurationPicker = { showDurationPicker = true },
+                feedback = {
+                    if (moveBlocked) Text(stringResource(Res.string.move_work_wait_pending),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    WorkEntryError(state.error)
+                },
             )
-            if (moveBlocked) Text(stringResource(Res.string.move_work_wait_pending),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            WorkEntryError(state.error)
         }
     }
     if (showDurationPicker) {

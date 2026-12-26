@@ -50,7 +50,7 @@ import no.timnor.app.shared.features.root.presentation.home.components.HomeCopyH
 import no.timnor.app.shared.features.root.presentation.home.components.HomeDailyWorkList
 import no.timnor.app.shared.features.root.presentation.home.components.HomeHeaderBar
 import no.timnor.app.shared.features.root.presentation.home.components.rememberCopyHoursVisible
-import no.timnor.app.shared.features.root.presentation.home.new_work.WorkEntrySheet
+import no.timnor.app.shared.features.root.presentation.home.new_work.BoundWorkEntrySheet
 import no.timnor.app.shared.features.settings.presentation.TimnorSettingsSection
 import no.timnor.app.shared.generated.resources.Res
 import no.timnor.app.shared.generated.resources.invalid_project
@@ -281,52 +281,7 @@ fun TimnorHomeScreen(
     }
 
     if (showWorkEditor) {
-        WorkEntrySheet(
-            state = state,
-            linkedPlannorProjectNames = state.linkedPlannorProjectNames,
-            onUpdateWorkDate = viewModel::updateWorkDate,
-            onUpdateWorkStartTime = viewModel::updateWorkStartTime,
-            onUpdateWorkEndTime = viewModel::updateWorkEndTime,
-            onUpdateWorkDuration = viewModel::updateWorkDuration,
-            onUpdateWorkDescription = viewModel::updateWorkDescription,
-            onSelectWorkProject = viewModel::selectWorkProject,
-            onBeginProject = viewModel::cancelProjectEdit,
-            onProjectNameChange = viewModel::updateProjectName,
-            onProjectDescriptionChange = viewModel::updateProjectDescription,
-            onProjectHourlyRateChange = viewModel::updateProjectHourlyRate,
-            onProjectWeekendRateChange = viewModel::updateProjectWeekendRate,
-            onRegularHoursChange = viewModel::updateRegularHours,
-            onSaveProject = viewModel::saveProjectForWork,
-            onCancelProject = viewModel::cancelProjectEdit,
-            onSelectPlannorTask = viewModel::selectPlannorTask,
-            onSubmit = { move ->
-                viewModel.submitManualWork(move) { saved ->
-                    if (saved) showWorkEditor = false
-                }
-            },
-            onDelete = { confirmed, onResult ->
-                val editingWork = state.works.firstOrNull { it.id == state.editingWorkId }
-                if (editingWork == null) {
-                    onResult(true)
-                } else {
-                    viewModel.deleteWork(editingWork, onResult, sharedDeletionConfirmed = confirmed)
-                }
-            },
-            onSubmitPeriod = { dates ->
-                viewModel.submitManualWorkPeriod(dates) { saved ->
-                    if (saved) showWorkEditor = false
-                }
-            },
-            onCancel = {
-                showWorkEditor = false
-                viewModel.cancelWorkEdit()
-            },
-            onDismiss = {
-                showWorkEditor = false
-                viewModel.cancelWorkEdit()
-            },
-            showDragHandle = true,
-        )
+        BoundWorkEntrySheet(state, viewModel) { showWorkEditor = false }
     }
 
     if (showExportDialog && onExportSpreadsheet != null) {

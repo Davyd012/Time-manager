@@ -376,4 +376,12 @@
     <string name="duration_minute_abbreviation">min</string>
     <string name="duration_second_abbreviation">sec</string>
     <string name="format_locale_identifier">en_US</string>
+    <string name="account_tab">Account</string>
+    <string name="stopwatch_tab_short">Timer</string>
+    <string name="work_all_projects">All projects</string>
+    <string name="work_local_project">Local</string>
+    <string name="work_project_required">Choose a project to save</string>
+    <string name="work_add_for_project">Log hours for %1$s</string>
+    <string name="work_recent_projects">Recent projects</string>
+    <string name="project_hub_actions">Project actions for %1$s</string>
 </resources>

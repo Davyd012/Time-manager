@@ -1,6 +1,8 @@
 package no.timnor.app.shared.features.root.presentation.home.new_work
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -24,7 +26,6 @@ import no.timnor.app.shared.features.shared_hours.presentation.SharedWorkSyncLab
 import no.timnor.app.shared.domain.work.WeeklyWorkSchedule
 import no.timnor.app.shared.domain.work.plannedWorkDays
 import no.timnor.app.shared.domain.work.formatWorkDateInput
-import no.timnor.app.shared.features.root.presentation.newProject.components.ProjectSelector
 import no.timnor.app.shared.platform.locale.dateMonthName
 import no.timnor.app.shared.generated.resources.Res
 import no.timnor.app.shared.generated.resources.home_weekday_friday
@@ -47,6 +48,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun WorkEntrySection(
     projects: List<StoredProject>,
+    recentProjectIds: List<Int>,
     linkedPlannorProjectNames: Map<Int, String>,
     sharedProjectIndicators: Map<Int, SharedWorkSyncIndicator>,
     editingSyncIndicator: SharedWorkSyncIndicator?,
@@ -74,6 +76,7 @@ internal fun WorkEntrySection(
     onDelete: () -> Unit,
     onSubmitPeriod: (List<LocalDate>) -> Unit,
     onOpenDurationPicker: () -> Unit,
+    feedback: @Composable () -> Unit,
 ) {
     var periodRegistration by remember { mutableStateOf(false) }
     val periodRangeState = androidx.compose.material3.rememberDateRangePickerState()
@@ -92,50 +95,57 @@ internal fun WorkEntrySection(
     val dateHeader = PeriodHeader(periodRegistration, date, periodDates)
 
     Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.timnorSpacing.small)) {
-        WorkEntryHeader(
-            dateHeader = dateHeader,
-            isEditing = isEditing,
-            canClose = canClose,
-            onClose = onClose,
-        )
-        editingSyncIndicator?.let { SharedWorkSyncLabel(it) }
-        WorkEntryProjectHeader(onCreateProject)
-        ProjectSelector(
-            projects = projects,
-            linkedPlannorProjectNames = linkedPlannorProjectNames,
-            sharedProjectIndicators = sharedProjectIndicators,
-            selectedProjectId = selectedProjectId,
-            onProjectSelected = onProjectSelected,
-        )
-        if (!periodRegistration && taskOptions.isNotEmpty()) {
-            WorkTaskSelector(taskOptions, selectedTaskId, onTaskSelected)
+        Column(
+            modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.timnorSpacing.small),
+        ) {
+            WorkEntryHeader(
+                dateHeader = dateHeader,
+                isEditing = isEditing,
+                canClose = canClose,
+                onClose = onClose,
+            )
+            editingSyncIndicator?.let { SharedWorkSyncLabel(it) }
+            WorkProjectPicker(
+                projects = projects,
+                recentProjectIds = recentProjectIds,
+                onCreateProject = onCreateProject,
+                linkedPlannorProjectNames = linkedPlannorProjectNames,
+                sharedProjectIndicators = sharedProjectIndicators,
+                selectedProjectId = selectedProjectId,
+                onProjectSelected = onProjectSelected,
+            )
+            if (!periodRegistration && taskOptions.isNotEmpty()) {
+                WorkTaskSelector(taskOptions, selectedTaskId, onTaskSelected)
+            }
+            Text(stringResource(Res.string.work_time_details), style = MaterialTheme.typography.labelLarge)
+            WorkPeriodRegistrationSwitch(
+                enabled = periodRegistration,
+                onEnabledChange = { periodRegistration = it },
+            )
+            WorkEntryManualFields(
+                date = date,
+                onDateChange = onDateChange,
+                startTime = startTime,
+                onStartTimeChange = onStartTimeChange,
+                endTime = endTime,
+                onEndTimeChange = onEndTimeChange,
+                hours = hours,
+                minutes = minutes,
+                periodRegistration = periodRegistration,
+                isEditing = isEditing,
+                onOpenDurationPicker = onOpenDurationPicker,
+            )
+            WorkPeriodRegistration(
+                enabled = periodRegistration,
+                rangeState = periodRangeState,
+            )
+            WorkEntryDescriptionField(
+                value = description,
+                onValueChange = onDescriptionChange,
+            )
+            feedback()
         }
-        Text(stringResource(Res.string.work_time_details), style = MaterialTheme.typography.labelLarge)
-        WorkPeriodRegistrationSwitch(
-            enabled = periodRegistration,
-            onEnabledChange = { periodRegistration = it },
-        )
-        WorkEntryManualFields(
-            date = date,
-            onDateChange = onDateChange,
-            startTime = startTime,
-            onStartTimeChange = onStartTimeChange,
-            endTime = endTime,
-            onEndTimeChange = onEndTimeChange,
-            hours = hours,
-            minutes = minutes,
-            periodRegistration = periodRegistration,
-            isEditing = isEditing,
-            onOpenDurationPicker = onOpenDurationPicker,
-        )
-        WorkPeriodRegistration(
-            enabled = periodRegistration,
-            rangeState = periodRangeState,
-        )
-        WorkEntryDescriptionField(
-            value = description,
-            onValueChange = onDescriptionChange,
-        )
         WorkEntryActions(
             isEditing = isEditing,
             periodRegistration = periodRegistration,

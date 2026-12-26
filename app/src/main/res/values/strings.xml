@@ -234,7 +234,7 @@ Ny måned, nye muligheter.</string>
     <string name="new_project_btn">Nytt prosjekt</string>
     <string name="save_btn">Lagre</string>
     <string name="home_tab">Hjem</string>
-    <string name="stopwatch_tab">Stoppeklokke</string>
+    <string name="stopwatch_tab">Klokke</string>
     <string name="stopwatch_idle_status">Trykk på Start for å begynne</string>
     <string name="stopwatch_running_status">Registrerer tid</string>
     <string name="stopwatch_paused_status">Tidsregistrering satt på pause</string>
@@ -305,4 +305,5 @@ Ny måned, nye muligheter.</string>
     <string name="duration_decimal_minutes">%1$.1f min</string>
     <string name="duration_seconds">%1$d sek</string>
     <string name="stopwatch_notification_channel">Stoppeklokke</string>
+    <string name="account_tab">Konto</string>
 </resources>

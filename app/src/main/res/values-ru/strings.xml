@@ -249,7 +249,7 @@
     <string name="new_project_btn">Новый проект</string>
     <string name="save_btn">Сохранить</string>
     <string name="home_tab">Главная</string>
-    <string name="stopwatch_tab">Секундомер</string>
+    <string name="stopwatch_tab">Таймер</string>
     <string name="stopwatch_idle_status">Нажмите «Старт», чтобы начать</string>
     <string name="stopwatch_running_status">Идёт учёт времени</string>
     <string name="stopwatch_paused_status">Секундомер на паузе</string>
@@ -324,4 +324,5 @@
     <string name="duration_decimal_minutes">%1$.1f мин</string>
     <string name="duration_seconds">%1$d сек</string>
     <string name="stopwatch_notification_channel">Секундомер</string>
+    <string name="account_tab">Аккаунт</string>
 </resources>

@@ -5,6 +5,16 @@ import kotlin.test.assertEquals
 
 class SharedAppNavigationStateTest {
     @Test
+    fun projectsIsSeparateFromAccountAndPreservesHomeRoute() {
+        val home = SharedAppNavigationState().openHomeRoute(SharedHomeRoute.MonthView)
+        val projects = home.selectTab(SharedAppTab.Projects)
+        assertEquals(SharedAppDestination.Projects, projects.destination)
+        assertEquals(SharedAppDestination.Plannor, projects.selectTab(SharedAppTab.Plannor).destination)
+        assertEquals(SharedAppDestination.MonthView, projects.onPlatformBack()?.destination)
+        assertEquals(SharedAppDestination.MonthView, projects.selectTab(SharedAppTab.Home).destination)
+    }
+
+    @Test
     fun returningToHomeTabRestoresItsNestedRoute() {
         val settings = SharedAppNavigationState().openHomeRoute(SharedHomeRoute.Settings)
         val stopwatch = settings.selectTab(SharedAppTab.Stopwatch)
