@@ -836,6 +836,8 @@ class TimnorHomeViewModelTest {
             runCurrent()
             viewModel.addProject("Research")
             runCurrent()
+            viewModel.beginManualWork()
+            assertEquals(persistence.snapshotAll().projects.single().id, viewModel.state.value.workProjectId)
             viewModel.updateWorkDescription("Keep this draft")
             viewModel.updateWorkDuration(1, 0)
             persistence.failWorkWrites = true
