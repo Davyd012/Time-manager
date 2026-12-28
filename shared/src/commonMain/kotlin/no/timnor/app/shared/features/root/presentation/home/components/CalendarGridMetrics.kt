@@ -11,6 +11,7 @@ import no.timnor.app.shared.domain.calendar.formatCalendarDayHours
 import no.timnor.app.shared.domain.calendar.monthGridDates
 import no.timnor.app.shared.domain.calendar.weekDates
 import no.timnor.app.shared.generated.resources.Res
+import no.timnor.app.shared.generated.resources.pay_decimal_separator
 import no.timnor.app.shared.generated.resources.calendar_hour_abbreviation
 import no.timnor.app.shared.generated.resources.duration_hours_short
 import no.timnor.app.shared.generated.resources.duration_minutes_short
@@ -51,6 +52,7 @@ internal fun calendarGridMetrics(
         weekdays.all { measure(it.take(length), typography.labelMedium).width <= cellWidth }
     } ?: 1
     val week = weekDates(selectedDate)
+    val decimalSeparator = stringResource(Res.string.pay_decimal_separator).single()
     val hourUnit = stringResource(Res.string.calendar_hour_abbreviation)
     val durations = mutableMapOf<LocalDate, CalendarDuration>()
     var durationHeight = 0
@@ -69,7 +71,7 @@ internal fun calendarGridMetrics(
             else -> null
         }
         val weekDisplay = if (date in week) {
-            "${formatCalendarDayHours(seconds)}$hourUnit".takeIf(::fits)
+            "${formatCalendarDayHours(seconds, decimalSeparator)}$hourUnit".takeIf(::fits)
         } else null
         durations[date] = CalendarDuration(full, display, weekDisplay)
         if (date.month == month.month && date.year == month.year) {

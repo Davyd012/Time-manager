@@ -7,6 +7,10 @@ import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.remember
+import no.timnor.app.shared.features.shared_hours.presentation.PlannorSpotlightHost
+import no.timnor.app.shared.features.shared_hours.presentation.PlannorSpotlightState
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.WindowCompat
 import no.timnor.app.navigation.AppNavHost
@@ -22,10 +26,20 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             TimeMangerTheme {
-                AppNavHost(
-                    diContainer = (application as App).diContainer,
-                    onExit = ::finish,
-                )
+                val spotlight = remember {
+                    val prefs = getSharedPreferences("plannor_guidance", MODE_PRIVATE)
+                    PlannorSpotlightState(
+                        readDismissed = { prefs.getBoolean(it, false) },
+                        writeDismissed = { prefs.edit().putBoolean(it, true).apply() },
+                    )
+                }
+                PlannorSpotlightHost(spotlight) {
+                    AppNavHost(
+                        diContainer = (application as App).diContainer,
+                        onExit = ::finish,
+                    )
+                    BackHandler(enabled = spotlight.isShowing) { spotlight.dismiss() }
+                }
             }
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

@@ -21,5 +21,6 @@ class MonthShareSummaryTest {
         assertEquals("1,00", formatMonthShareHours(3_600))
         assertEquals("1,01", formatMonthShareHours(3_618))
         assertEquals("12,35", formatMonthShareHours(44_460))
+        assertEquals("12.35", formatMonthShareHours(44_460, '.'))
     }
 }

@@ -6,9 +6,10 @@ import kotlin.test.assertNull
 
 class WorkTimelineDurationLabelTest {
     @Test
-    fun durationLabelsRespectTheProvidedHostDecimalSeparator() {
-        assertNull(workTimelineDurationLabel(seconds = 8_280, showDuration = false))
-        assertEquals("2,3h", workTimelineDurationLabel(seconds = 8_280, showDuration = true))
-        assertEquals("2.3h", workTimelineDurationLabel(seconds = 8_280, showDuration = true, decimalSeparator = '.'))
+    fun durationLabelsRespectTheProvidedLanguage() {
+        assertNull(workTimelineDurationLabel(8_280, false, ',', "t", "min", "sek"))
+        assertEquals("2,3 t", workTimelineDurationLabel(8_280, true, ',', "t", "min", "sek"))
+        assertEquals("2.3 h", workTimelineDurationLabel(8_280, true, '.', "h", "min", "sec"))
+        assertEquals("2,3 ч", workTimelineDurationLabel(8_280, true, ',', "ч", "мин", "сек"))
     }
 }

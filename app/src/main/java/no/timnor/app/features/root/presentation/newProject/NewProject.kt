@@ -59,7 +59,7 @@ fun NewProject(vm: HomeViewModel, modifier: Modifier) {
                 description = description,
                 project = null
             )) },
-            colors = ButtonDefaults.buttonColors().copy(containerColor = colors.primaryContainer)
+            colors = ButtonDefaults.buttonColors(containerColor = colors.primaryContainer, contentColor = colors.onPrimaryContainer)
         ) {
             Text(
                 stringResource(R.string.new_project_btn),

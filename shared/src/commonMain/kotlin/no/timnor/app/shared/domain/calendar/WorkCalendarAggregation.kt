@@ -22,14 +22,14 @@ fun <T> workSecondsByDay(
 fun <T> totalWorkHours(entries: Iterable<T>, secondsOf: (T) -> Int): Double =
     entries.sumOf(secondsOf) / 3600.0
 
-/** Formats decimal hours using the Norwegian decimal separator used by the app's resources. */
-fun formatCalendarHours(totalSeconds: Long): String {
+/** Formats decimal hours with the requested decimal separator. */
+fun formatCalendarHours(totalSeconds: Long, decimalSeparator: Char = ','): String {
     val tenths = (totalSeconds.coerceAtLeast(0) * 10 + 1_800) / 3_600
-    return "${tenths / 10},${tenths % 10}"
+    return "${tenths / 10}$decimalSeparator${tenths % 10}"
 }
 
-/** Formats a calendar cell's hour value to match the legacy Norwegian month grid. */
-fun formatCalendarDayHours(totalSeconds: Long): String {
+/** Formats a calendar cell's hour value with the requested decimal separator. */
+fun formatCalendarDayHours(totalSeconds: Long, decimalSeparator: Char = ','): String {
     if (totalSeconds == 0L) return "0"
 
     val absoluteSeconds = totalSeconds.absoluteValue
@@ -38,15 +38,15 @@ fun formatCalendarDayHours(totalSeconds: Long): String {
     val hundredthRemainder = hundredths % 100
     val fraction = when {
         hundredthRemainder == 0L -> ""
-        hundredthRemainder % 10L == 0L -> ",${hundredthRemainder / 10L}"
-        else -> ",${hundredthRemainder.toString().padStart(2, '0')}"
+        hundredthRemainder % 10L == 0L -> "$decimalSeparator${hundredthRemainder / 10L}"
+        else -> "$decimalSeparator${hundredthRemainder.toString().padStart(2, '0')}"
     }
     val sign = if (totalSeconds < 0L) "-" else ""
     return "$sign$wholeHours$fraction"
 }
 
 /** Matches the compact hour labels used by the Android day strips. */
-fun formatDayHours(totalSeconds: Long): String {
+fun formatDayHours(totalSeconds: Long, decimalSeparator: Char = '.'): String {
     val tenths = (totalSeconds.coerceAtLeast(0) * 10 + 1_800) / 3_600
-    return if (tenths % 10 == 0L) (tenths / 10).toString() else "${tenths / 10}.${tenths % 10}"
+    return if (tenths % 10 == 0L) (tenths / 10).toString() else "${tenths / 10}$decimalSeparator${tenths % 10}"
 }

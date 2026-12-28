@@ -39,10 +39,20 @@ class SharedNavigationBarTest {
         }
         assertTrue("navigation tab should meet the legacy 56 dp minimum", itemHeightDp >= 56f)
 
-        val stopwatchTab = composeRule.onNodeWithText("Stoppeklokke")
+        val projectsTab = composeRule.onNodeWithText("Prosjekter")
+        projectsTab.performClick()
+        composeRule.runOnIdle { assertTrue(selectedTab == SharedAppTab.Projects) }
+        projectsTab.assertIsSelected()
+        val stopwatchTab = composeRule.onNodeWithText("Klokke")
         stopwatchTab.assertIsNotSelected()
         stopwatchTab.performClick()
         composeRule.runOnIdle { assertTrue(selectedTab == SharedAppTab.Stopwatch) }
         stopwatchTab.assertIsSelected()
+        val plannorTab = composeRule.onNodeWithText("Konto")
+        plannorTab.assertIsNotSelected()
+        plannorTab.performClick()
+        composeRule.runOnIdle { assertTrue(selectedTab == SharedAppTab.Plannor) }
+        plannorTab.assertIsSelected()
+        stopwatchTab.assertIsNotSelected()
     }
 }

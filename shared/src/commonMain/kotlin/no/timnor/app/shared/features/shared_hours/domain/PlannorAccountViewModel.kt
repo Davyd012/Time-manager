@@ -201,7 +201,7 @@ class PlannorAccountViewModel(
     fun addProjectToTimnor(projectId: Int) {
         val current = mutableState.value
         val linked = current.projects.singleOrNull { it.projectId == projectId } ?: return
-        if (current.loading || !linked.selected || linked.archived) return
+        if (current.loading || !linked.canAddToTimnor()) return
         val accountId = current.session?.accountId ?: return
         viewModelScope.launch {
             mutableState.update { it.copy(loading = true, error = null) }

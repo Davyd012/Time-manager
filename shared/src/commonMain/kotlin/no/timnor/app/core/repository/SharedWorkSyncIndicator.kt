@@ -30,7 +30,7 @@ fun sharedWorkIndicators(
         command?.outcome == SharedTimeOutcome.REJECTED -> SharedWorkSyncIndicator.ERROR
         command?.outcome == SharedTimeOutcome.PENDING || command?.outcome == SharedTimeOutcome.OUTCOME_UNKNOWN ->
             SharedWorkSyncIndicator.PENDING
-        intent.queuedVersion != intent.localVersion ||
+        intent.relocationTargetProjectId != null || intent.queuedVersion != intent.localVersion ||
             (intent.accountId to intent.localWorkId.toString()) !in baselineKeys -> SharedWorkSyncIndicator.PENDING
         else -> null
     }

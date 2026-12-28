@@ -15,6 +15,7 @@ import kotlin.uuid.Uuid
 import no.timnor.app.core.repository.PlannorApi
 import no.timnor.app.core.repository.PlannorSessionStorage
 import no.timnor.app.core.repository.SharedWorkIntent
+import no.timnor.app.core.repository.SharedWorkBaseline
 import no.timnor.app.core.repository.SharedWorkSyncIndicator
 import no.timnor.app.core.repository.sharedWorkIndicators
 import no.timnor.app.core.repository.SharedHoursRecordStorage
@@ -143,12 +144,22 @@ class IosJsonTimnorPersistence : TimnorPersistence, SharedHoursRecordStorage {
         persist(projects.value.filterNot { it.id == project.id }, works.value)
     }
 
-    override suspend fun upsertWork(work: StoredWork) = mutex.withLock {
+    override suspend fun upsertWork(work: StoredWork) =
+        upsertWork(work, no.timnor.app.shared.data.persistence.WorkProjectMove.NONE)
+
+    override suspend fun upsertWork(work: StoredWork, move: no.timnor.app.shared.data.persistence.WorkProjectMove) = mutex.withLock {
         val isNew = work.id == 0
         val id = work.id.takeIf { it != 0 } ?: ((works.value.maxOfOrNull(StoredWork::id) ?: 0) + 1)
         val savedWork = work.copy(id = id)
         val updated = works.value.filterNot { it.id == id } + savedWork
-        val records = updateIntentForWork(savedWork, sharedHoursRecords.value, created = isNew)
+        val original = works.value.singleOrNull { it.id == work.id }
+        check(isNew || original != null)
+        val records = if (original != null && original.project != work.project)
+            relocateWork(savedWork, sharedHoursRecords.value, move)
+        else {
+            check(move == no.timnor.app.shared.data.persistence.WorkProjectMove.NONE)
+            updateIntentForWork(savedWork, sharedHoursRecords.value, created = isNew)
+        }
         persist(projects.value, updated, records)
     }
 
@@ -456,6 +467,48 @@ class IosJsonTimnorPersistence : TimnorPersistence, SharedHoursRecordStorage {
         )
     }
 
+    override suspend fun persistSharedWorkRelocation(intent: SharedWorkIntent, request: SharedTimeOutboxItem) = mutex.withLock {
+        val key = requireNotNull(request.atomicIdempotencyKey)
+        val current = sharedHoursRecords.value
+        val row = current.singleOrNull { it.accountId == intent.accountId && it.type == IOS_WORK_INTENT &&
+            it.key == intent.localWorkId.toString() } ?: return@withLock
+        if (sessionStorage?.read()?.accountId != intent.accountId ||
+            json.decodeFromString(SharedWorkIntent.serializer(), row.payloadJson) != intent ||
+            (intent.activeCommandKey != null && intent.activeCommandKey != key)
+        ) return@withLock
+        val prior = current.singleOrNull { it.accountId == intent.accountId && it.type == PlannorApi.TYPE_OUTBOX && it.key == key }
+        if (prior != null && (json.decodeFromString(SharedTimeOutboxItem.serializer(), prior.payloadJson)
+                .copy(outcome = request.outcome, errorCode = null, retryCount = 0, retryAfterEpochSeconds = null) != request)
+        ) return@withLock
+        val timestamp = Clock.System.now().toString()
+        persist(projects.value, works.value, current.filterNot { it == row || it == prior } + row.copy(
+            payloadJson = json.encodeToString(SharedWorkIntent.serializer(), intent.copy(activeCommandKey = key, reviewReason = null)),
+            updatedAtUtc = timestamp,
+        ) + IosSharedHoursRecord(intent.accountId, PlannorApi.TYPE_OUTBOX, key,
+            json.encodeToString(SharedTimeOutboxItem.serializer(), request), timestamp))
+    }
+
+    override suspend fun finishSharedWorkRelocation(intent: SharedWorkIntent, baseline: SharedWorkBaseline?) = mutex.withLock {
+        val key = intent.localWorkId.toString()
+        val current = sharedHoursRecords.value
+        val row = current.singleOrNull { it.accountId == intent.accountId && it.type == IOS_WORK_INTENT &&
+            it.key == key } ?: return@withLock
+        if (sessionStorage?.read()?.accountId != intent.accountId ||
+            json.decodeFromString(SharedWorkIntent.serializer(), row.payloadJson) != intent) return@withLock
+        val remaining = current.filterNot { it.accountId == intent.accountId && it.key == key &&
+            it.type in setOf(IOS_WORK_INTENT, SharedWorkSyncCoordinator.TYPE_WORK_BASELINE) }
+        if (baseline == null) persist(projects.value, works.value, remaining)
+        else {
+            val timestamp = Clock.System.now().toString()
+            val resolved = intent.copy(relocationTargetProjectId = null, activeCommandKey = null,
+                queuedVersion = intent.localVersion, reviewReason = null)
+            persist(projects.value, works.value, remaining + row.copy(
+                payloadJson = json.encodeToString(SharedWorkIntent.serializer(), resolved), updatedAtUtc = timestamp,
+            ) + IosSharedHoursRecord(intent.accountId, SharedWorkSyncCoordinator.TYPE_WORK_BASELINE, key,
+                json.encodeToString(SharedWorkBaseline.serializer(), baseline), timestamp))
+        }
+    }
+
     override suspend fun putOutboxUnlessRestorePaused(
         accountId: Int,
         key: String,
@@ -504,6 +557,45 @@ class IosJsonTimnorPersistence : TimnorPersistence, SharedHoursRecordStorage {
         sharedHoursRecords.value = data.sharedHoursRecords
     }
 
+    private fun relocateWork(
+        work: StoredWork,
+        records: List<IosSharedHoursRecord>,
+        consent: no.timnor.app.shared.data.persistence.WorkProjectMove,
+    ): List<IosSharedHoursRecord> {
+        val accountId = sessionStorage?.read()?.accountId
+        val key = work.id.toString()
+        val tracked = records.filter { it.type == IOS_WORK_INTENT && it.key == key }
+        val links = records.asSequence()
+            .filter { it.accountId == accountId && it.type == PlannorApi.TYPE_PROJECT }
+            .map { json.decodeFromString(PlannorProjectSelection.serializer(), it.payloadJson) }
+            .filter { it.linkedLocalProjectId == work.project }.toList()
+        val project = links.singleOrNull { it.selected && !it.archived && it.available }
+        check(links.isEmpty() || project != null)
+        val actual = no.timnor.app.shared.data.persistence.workProjectMove(true, tracked.isNotEmpty(), project != null)
+        check(actual == consent)
+        if (tracked.isEmpty()) return if (project == null) records
+            else updateIntentForWork(work, records, created = true)
+        check(accountId != null && tracked.size == 1 && tracked.single().accountId == accountId)
+        val existing = json.decodeFromString(SharedWorkIntent.serializer(), tracked.single().payloadJson)
+        check(existing.relocationTargetProjectId == null && existing.reviewReason == null &&
+            existing.activeCommandKey == null && existing.queuedVersion == existing.localVersion &&
+            records.any { it.accountId == accountId && it.type == SharedWorkSyncCoordinator.TYPE_WORK_BASELINE && it.key == key })
+        val updated = existing.copy(
+            relocationTargetProjectId = project?.projectId ?: 0,
+            projectId = project?.projectId ?: existing.projectId,
+            localProjectId = work.project,
+            localVersion = existing.localVersion + 1,
+            workDate = utcLocalDateTimeFromEpochSeconds(work.dateEpochSeconds).date.toString(),
+            durationSeconds = work.time.toLong(),
+            privateNote = work.description,
+            taskId = if (project == null) null else work.task.takeIf { it > 0 },
+        )
+        return records - tracked.single() + tracked.single().copy(
+            payloadJson = json.encodeToString(SharedWorkIntent.serializer(), updated),
+            updatedAtUtc = Clock.System.now().toString(),
+        )
+    }
+
     private fun updateIntentForWork(
         work: StoredWork,
         records: List<IosSharedHoursRecord>,
@@ -513,6 +605,8 @@ class IosJsonTimnorPersistence : TimnorPersistence, SharedHoursRecordStorage {
     ): List<IosSharedHoursRecord> {
         val accountId = sessionStorage?.read()?.accountId
         val recordKey = work.id.toString()
+        check(records.none { it.type == IOS_WORK_INTENT && it.key == recordKey &&
+            json.decodeFromString(SharedWorkIntent.serializer(), it.payloadJson).relocationTargetProjectId != null })
         val workDate = utcLocalDateTimeFromEpochSeconds(work.dateEpochSeconds).date.toString()
         var scopedRecords = records
         records.filter { it.type == IOS_WORK_INTENT && it.key == recordKey && it.accountId != accountId }

@@ -37,6 +37,7 @@ internal fun SharedWorkReviewCards(
                     Text(
                         stringResource(
                             when (review.reason) {
+                                no.timnor.app.core.repository.SharedWorkSyncCoordinator.REVIEW_RELOCATION -> R.string.move_work_review
                                 SharedWorkJournal.REVIEW_REMOTE_ENTRY_MISSING -> R.string.plannor_shared_review_missing
                                 SharedWorkJournal.REVIEW_REMOTE_ENTRY_CHANGED -> R.string.plannor_shared_review_changed
                                 SharedWorkJournal.REVIEW_REMOTE_ALLOCATIONS_CHANGED -> R.string.plannor_shared_review_allocations
@@ -72,7 +73,10 @@ internal fun SharedWorkReviewCards(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    if (review.reason == SharedWorkJournal.REVIEW_ACCESS_REMOVED) {
+                    if (review.reason == no.timnor.app.core.repository.SharedWorkSyncCoordinator.REVIEW_RELOCATION) {
+                        TextButton(onClick = { onResolve(review.localWorkId, SharedWorkResolution.KEEP_TIMNOR) },
+                            enabled = !loading) { Text(stringResource(R.string.move_work_retry)) }
+                    } else if (review.reason == SharedWorkJournal.REVIEW_ACCESS_REMOVED) {
                         TextButton(onClick = {
                             onResolve(review.localWorkId, SharedWorkResolution.KEEP_LOCAL_ONLY)
                         }, enabled = !loading) {

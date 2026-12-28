@@ -193,7 +193,7 @@ class SharedCalendarGestureTest {
     }
 
     @Test
-    fun homeWorkRowsMatchLegacyCardAndProjectMarkerWidths() {
+    fun homeWorkRowsUseFullWidthBelowHourHeading() {
         val date = LocalDate(2026, 11, 10)
         val works = listOf(
             StoredWork(
@@ -214,8 +214,17 @@ class SharedCalendarGestureTest {
         }
 
         composeRule.waitUntil(5_000) { viewModel.state.value.works.isNotEmpty() }
-        composeRule.onNodeWithTag("work-entry-1").assertHeightIsEqualTo(60.dp)
-        composeRule.onNodeWithTag("work-entry-project-marker-1", useUnmergedTree = true).assertWidthIsEqualTo(10.dp)
+        val heading = composeRule.onNodeWithTag("work-timeline-hour-9").assertIsDisplayed()
+            .fetchSemanticsNode().boundsInRoot
+        val card = composeRule.onNodeWithTag("work-entry-1").assertIsDisplayed()
+            .fetchSemanticsNode().boundsInRoot
+        val list = composeRule.onNodeWithTag("work-timeline-list").fetchSemanticsNode().boundsInRoot
+        assertTrue(card.top >= heading.bottom)
+        assertTrue(heading.top > list.top)
+        assertTrue(card.left > list.left)
+        assertTrue(abs(card.left - heading.left) < 1f)
+        assertTrue(abs(card.right - heading.right) < 1f)
+        composeRule.onNodeWithTag("work-entry-project-marker-1", useUnmergedTree = true).assertWidthIsEqualTo(4.dp)
     }
 
     @Test

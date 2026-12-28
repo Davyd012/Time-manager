@@ -35,6 +35,8 @@ struct TimnorContentView: View {
             sessionStorage: IosPlannorSessionStorage(),
         )
         .ignoresSafeArea(.container)
+        // Compose owns keyboard insets. Avoid a second, SwiftUI keyboard resize.
+        .ignoresSafeArea(.keyboard, edges: .bottom)
         .onChange(of: scenePhase) { phase in
             if phase == .active {
                 IosPlannorSyncBridge.shared.retrySync()
@@ -53,12 +55,12 @@ struct TimnorContentView: View {
             sharedDocumentAction = nil
             switch result {
             case .success:
-                statusMessage = "Sikkerhetskopi lagret"
+                statusMessage = NSLocalizedString("document.backup.saved", comment: "")
                 if sharedAction == .backup {
                     IosTimnorSettingsBridge.shared.reportBackupSaveResult(succeeded: true)
                 }
             case .failure(let error):
-                statusMessage = "Kunne ikke lagre sikkerhetskopien"
+                statusMessage = NSLocalizedString("document.backup.saveFailed", comment: "")
                 if sharedAction == .backup {
                     if (error as NSError).code == NSUserCancelledError {
                         IosTimnorSettingsBridge.shared.backupSaveCancelled()
@@ -78,12 +80,12 @@ struct TimnorContentView: View {
             sharedDocumentAction = nil
             switch result {
             case .success:
-                statusMessage = "Excel-fil lagret"
+                statusMessage = NSLocalizedString("document.xlsx.saved", comment: "")
                 if sharedAction == .spreadsheet {
                     IosTimnorSettingsBridge.shared.reportSpreadsheetSaveResult(succeeded: true)
                 }
             case .failure(let error):
-                statusMessage = "Kunne ikke lagre Excel-filen"
+                statusMessage = NSLocalizedString("document.xlsx.saveFailed", comment: "")
                 if sharedAction == .spreadsheet {
                     if (error as NSError).code == NSUserCancelledError {
                         IosTimnorSettingsBridge.shared.spreadsheetSaveCancelled()
@@ -109,19 +111,19 @@ struct TimnorContentView: View {
                         IosTimnorSettingsBridge.shared.backupReadFailed()
                     }
                 } else {
-                    statusMessage = "Kunne ikke åpne sikkerhetskopien"
+                    statusMessage = NSLocalizedString("document.backup.openFailed", comment: "")
                 }
             }
         }
-        .alert("Gjenopprette sikkerhetskopi?", isPresented: $isRestoreConfirmationPresented) {
-            Button("Avbryt", role: .cancel) { pendingBackupContents = nil }
-            Button("Erstatt data", role: .destructive) {
+        .alert(NSLocalizedString("document.restore.title", comment: ""), isPresented: $isRestoreConfirmationPresented) {
+            Button(NSLocalizedString("document.cancel", comment: ""), role: .cancel) { pendingBackupContents = nil }
+            Button(NSLocalizedString("document.replace", comment: ""), role: .destructive) {
                 if let pendingBackupContents {
                     restoreBackup(contents: pendingBackupContents)
                 }
             }
         } message: {
-            Text("Sikkerhetskopien inneholder \(restoreSummary). Nåværende prosjekter og registreringer erstattes.")
+            Text(verbatim: String(format: NSLocalizedString("document.restore.message", comment: ""), restoreSummary))
         }
         .sheet(isPresented: $isSharePresented) {
             if let shareTextItemSource {
@@ -215,13 +217,13 @@ struct TimnorContentView: View {
             backupDocument = TimnorBackupDocument(contents: contents)
             isExportPresented = true
         } catch {
-            statusMessage = "Kunne ikke opprette sikkerhetskopien"
+            statusMessage = NSLocalizedString("document.backup.createFailed", comment: "")
         }
     }
 
     private func prepareSpreadsheetExport() {
         guard let bytes = Data(base64Encoded: IosTimnorPlatform.shared.exportCurrentMonthXlsxBase64()) else {
-            statusMessage = "Kunne ikke opprette Excel-filen"
+            statusMessage = NSLocalizedString("document.xlsx.createFailed", comment: "")
             return
         }
         xlsxDocument = TimnorXlsxDocument(data: bytes)
@@ -250,7 +252,7 @@ struct TimnorContentView: View {
             shareURL = url
             isSharePresented = true
         } catch {
-            statusMessage = "Kunne ikke opprette sikkerhetskopien"
+            statusMessage = NSLocalizedString("document.backup.createFailed", comment: "")
         }
     }
 
@@ -276,29 +278,36 @@ struct TimnorContentView: View {
             let contents = try String(contentsOf: url, encoding: .utf8)
             IosTimnorPlatform.shared.previewBackupV1(contents: contents) { summary, error in
                 guard error == nil, let summary else {
-                    statusMessage = "Ugyldig sikkerhetskopi"
+                    statusMessage = NSLocalizedString("document.backup.invalid", comment: "")
                     return
                 }
                 let counts = summary.split(separator: "|")
                 guard counts.count == 2 || counts.count == 3 else {
-                    statusMessage = "Ugyldig sikkerhetskopi"
+                    statusMessage = NSLocalizedString("document.backup.invalid", comment: "")
                     return
                 }
                 pendingBackupContents = contents
-                let sharedRecordSummary = counts.count == 3 && String(counts[2]) != "0"
-                    ? " og \(counts[2]) delte synkroniseringsposter"
-                    : ""
-                restoreSummary = "\(counts[0]) prosjekter og \(counts[1]) registreringer\(sharedRecordSummary)"
+                if counts.count == 3 && String(counts[2]) != "0" {
+                    restoreSummary = String(
+                        format: NSLocalizedString("document.restore.countsShared", comment: ""),
+                        String(counts[0]), String(counts[1]), String(counts[2]),
+                    )
+                } else {
+                    restoreSummary = String(
+                        format: NSLocalizedString("document.restore.counts", comment: ""),
+                        String(counts[0]), String(counts[1]),
+                    )
+                }
                 isRestoreConfirmationPresented = true
             }
         } catch {
-            statusMessage = "Kunne ikke lese sikkerhetskopien"
+            statusMessage = NSLocalizedString("document.backup.readFailed", comment: "")
         }
     }
 
     private func restoreBackup(contents: String) {
         IosTimnorPlatform.shared.restoreBackupV1(contents: contents) { error in
-            statusMessage = error == nil ? "Sikkerhetskopi gjenopprettet" : "Gjenopprettingen mislyktes"
+            statusMessage = error == nil ? NSLocalizedString("document.restore.success", comment: "") : NSLocalizedString("document.restore.failure", comment: "")
             pendingBackupContents = nil
         }
     }

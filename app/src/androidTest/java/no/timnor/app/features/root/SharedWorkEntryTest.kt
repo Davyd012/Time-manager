@@ -6,6 +6,9 @@ import android.view.MotionEvent
 import android.view.InputDevice
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -46,6 +49,7 @@ import no.timnor.app.shared.domain.time.utcEpochSecondsFromLocalDateTime
 import no.timnor.app.shared.domain.work.workDayCopies
 import no.timnor.app.shared.features.root.domain.TimnorHomeViewModel
 import no.timnor.app.shared.features.root.presentation.home.TimnorHomeScreen
+import no.timnor.app.shared.features.root.presentation.projects.TimnorProjectsScreen
 import no.timnor.app.shared.ui.theme.TimnorTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -54,6 +58,30 @@ import org.junit.Rule
 import org.junit.Test
 
 class SharedWorkEntryTest {
+    @Test
+    fun projectShortcutOpensTodaysEntryWithTappedProjectAndSearchCanChangeIt() {
+        val today = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
+        val yesterday = today.minus(1, DateTimeUnit.DAY)
+        val projects = listOf(StoredProject("", "First", 1), StoredProject("", "Second", 2))
+        val model = TimnorHomeViewModel(WorkPersistence(yesterday, projects = projects), IdleStopwatch(), yesterday)
+        composeRule.setContent {
+            val state by model.state.collectAsState()
+            TimnorTheme(darkTheme = false) { TimnorProjectsScreen(state, model) }
+        }
+        composeRule.waitUntil(5_000) { model.state.value.projects.size == 2 }
+        composeRule.onNodeWithTag("project-hub-log-2").performClick()
+        composeRule.runOnIdle {
+            assertEquals(2, model.state.value.workProjectId)
+            assertEquals(today.toString(), model.state.value.workDate)
+            assertEquals(yesterday, model.state.value.selectedCalendarDate)
+        }
+        composeRule.onNodeWithTag("project-selector-2").assertIsSelected().performClick()
+        composeRule.onNodeWithTag("work-project-search").performTextReplacement("First")
+        composeRule.onNodeWithTag("project-search-1").performClick()
+        composeRule.runOnIdle { assertEquals(1, model.state.value.workProjectId) }
+        composeRule.onNodeWithTag("save-work").assertIsNotEnabled()
+    }
+
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
@@ -100,11 +128,11 @@ class SharedWorkEntryTest {
         }
         composeRule.waitUntil(5_000) { viewModel.state.value.works.isNotEmpty() && 1 in viewModel.state.value.sharedWorkIds }
         composeRule.onNodeWithTag("work-entry-1").performClick()
-        composeRule.onNodeWithTag("delete-work").performScrollTo().performClick()
+        composeRule.onNodeWithTag("delete-work").assertIsDisplayed().performClick()
         composeRule.onNodeWithText("Slette registrering?").assertIsDisplayed()
         composeRule.onNodeWithText("Avbryt").performClick()
         assertEquals(1, viewModel.state.value.works.size)
-        composeRule.onNodeWithTag("delete-work").performScrollTo().performClick()
+        composeRule.onNodeWithTag("delete-work").assertIsDisplayed().performClick()
         composeRule.onNodeWithText("Slett").performClick()
         composeRule.waitUntil(5_000) { viewModel.state.value.works.isEmpty() }
         assertEquals(true, persistence.sharedDeletionConfirmed)
@@ -122,17 +150,65 @@ class SharedWorkEntryTest {
         }
         composeRule.waitUntil(5_000) { viewModel.state.value.works.isNotEmpty() }
         composeRule.onNodeWithTag("work-entry-1").performClick()
-        composeRule.onNodeWithText("Registrer timer").assertIsDisplayed()
+        composeRule.onNodeWithText("Rediger timer").assertIsDisplayed()
         composeRule.onNodeWithTag("work-entry-sheet-drag-handle", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onAllNodesWithText("Avbryt").assertCountEquals(0)
-        composeRule.onNodeWithTag("delete-work").performScrollTo()
+        composeRule.onNodeWithTag("delete-work").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Fjern", useUnmergedTree = true).assertExists()
         composeRule.onNodeWithTag("delete-work")
             .assertWidthIsEqualTo(56.dp)
             .assertHeightIsEqualTo(56.dp)
-        composeRule.onNodeWithTag("delete-work").performScrollTo().performClick()
+        composeRule.onNodeWithTag("delete-work").assertIsDisplayed().performClick()
+        composeRule.onNodeWithText("Slette registrering?").assertIsDisplayed()
+        composeRule.onNodeWithText("Slett").performClick()
         composeRule.waitUntil(5_000) { viewModel.state.value.works.isEmpty() }
         composeRule.onNodeWithTag("delete-work").assertDoesNotExist()
+    }
+
+    @Test
+    fun compactNewEntryHeaderHasCloseAndOptionalHelp() {
+        val date = LocalDate(2026, 11, 10)
+        val viewModel = TimnorHomeViewModel(EmptyPersistence(), IdleStopwatch(), date)
+        composeRule.setContent {
+            val state by viewModel.state.collectAsState()
+            TimnorTheme(darkTheme = true) {
+                TimnorHomeScreen(state = state, viewModel = viewModel, homeReselectionCount = 0, onMonthView = {})
+            }
+        }
+        composeRule.onNodeWithText("Legg til timer").performClick()
+        composeRule.onNodeWithTag("work-entry-header").assertIsDisplayed()
+        composeRule.onNodeWithTag("work-entry-close").assertIsDisplayed()
+        composeRule.onNodeWithTag("work-entry-help").performClick()
+        composeRule.onNodeWithText("Velg prosjekt og dato. Legg inn varighet eller sluttid, og trykk Lagre.")
+            .assertIsDisplayed()
+        composeRule.onNodeWithText("Ferdig").performClick()
+        composeRule.onNodeWithTag("save-work").assertIsDisplayed().assertIsNotEnabled()
+        composeRule.onNodeWithTag("work-entry-close").performScrollTo().performClick()
+        composeRule.onNodeWithTag("work-entry-header").assertDoesNotExist()
+    }
+
+    @Test
+    fun largeTextEditorKeepsSaveAndDeleteReachable() {
+        val date = LocalDate(2026, 11, 10)
+        val viewModel = TimnorHomeViewModel(WorkPersistence(date), IdleStopwatch(), date)
+        composeRule.setContent {
+            val state by viewModel.state.collectAsState()
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
+                TimnorTheme(darkTheme = true) {
+                    TimnorHomeScreen(state = state, viewModel = viewModel, homeReselectionCount = 0, onMonthView = {})
+                }
+            }
+        }
+        composeRule.waitUntil(5_000) { viewModel.state.value.works.isNotEmpty() }
+        composeRule.onNodeWithTag("work-entry-1").performClick()
+        composeRule.onNodeWithTag("work-entry-close").assertIsDisplayed()
+        composeRule.onNodeWithTag("work-start-time-picker-field").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("work-end-time-picker-field").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("save-work").assertIsDisplayed().assertIsDisplayed().assertIsEnabled()
+        composeRule.onNodeWithTag("delete-work").assertIsDisplayed().assertIsDisplayed().performClick()
+        composeRule.onNodeWithText("Slette registrering?").assertIsDisplayed()
+        composeRule.onNodeWithText("Avbryt").performClick()
+        assertEquals(1, viewModel.state.value.works.size)
     }
 
     @Test
@@ -167,7 +243,7 @@ class SharedWorkEntryTest {
     }
 
     @Test
-    fun projectChoicesMatchLegacyChipHeightAndExposeSelection() {
+    fun projectChoicesExposeSelectionAndKeepSelectedProjectVisible() {
         val date = LocalDate(2026, 11, 10)
         val projects = listOf(
             StoredProject(description = "", name = "Test", id = 1),
@@ -188,10 +264,8 @@ class SharedWorkEntryTest {
         composeRule.onNodeWithTag("work-entry-1").performClick()
 
         composeRule.onNodeWithTag("project-selector-1")
-            .assertHeightIsEqualTo(48.dp)
             .assertIsSelected()
         composeRule.onNodeWithTag("project-selector-2")
-            .assertHeightIsEqualTo(48.dp)
             .assertIsNotSelected()
             .performClick()
         composeRule.waitUntil(5_000) { viewModel.state.value.workProjectId == 2 }
@@ -247,7 +321,7 @@ class SharedWorkEntryTest {
     }
 
     @Test
-    fun failedDeleteClosesEditorAndShowsStorageError() {
+    fun failedConfirmedDeleteKeepsEditorAndShowsStorageError() {
         val date = LocalDate(2026, 11, 10)
         val viewModel = TimnorHomeViewModel(WorkPersistence(date, failDelete = true), IdleStopwatch(), date)
         composeRule.setContent {
@@ -258,11 +332,39 @@ class SharedWorkEntryTest {
         }
         composeRule.waitUntil(5_000) { viewModel.state.value.works.isNotEmpty() }
         composeRule.onNodeWithTag("work-entry-1").performClick()
-        composeRule.onNodeWithTag("delete-work").performScrollTo().performClick()
+        composeRule.onNodeWithTag("work-description").performScrollTo().performTextReplacement("unsaved draft")
+        composeRule.onNodeWithTag("delete-work").assertIsDisplayed().performClick()
+        composeRule.onNodeWithText("Slette registrering?").assertIsDisplayed()
+        composeRule.onNodeWithText("Slett").performClick()
 
         composeRule.waitUntil(5_000) { viewModel.state.value.error != null }
-        composeRule.onNodeWithTag("delete-work").assertDoesNotExist()
-        composeRule.onNodeWithText("Kunne ikke lagre endringene").assertIsDisplayed()
+        composeRule.onNodeWithTag("delete-work").assertIsDisplayed().assertIsDisplayed()
+        composeRule.onNodeWithTag("work-entry-error").performScrollTo().assertIsDisplayed()
+        assertEquals(1, viewModel.state.value.works.size)
+        assertEquals("unsaved draft", viewModel.state.value.workDescription)
+    }
+
+    @Test
+    fun closingChangedWorkCanKeepEditingOrDiscardWithoutSaving() {
+        val date = LocalDate(2026, 11, 10)
+        val viewModel = TimnorHomeViewModel(WorkPersistence(date), IdleStopwatch(), date)
+        composeRule.setContent {
+            val state by viewModel.state.collectAsState()
+            TimnorTheme(darkTheme = false) {
+                TimnorHomeScreen(state = state, viewModel = viewModel, homeReselectionCount = 0, onMonthView = {})
+            }
+        }
+        composeRule.waitUntil(5_000) { viewModel.state.value.works.isNotEmpty() }
+        val original = viewModel.state.value.works.single().description
+        composeRule.onNodeWithTag("work-entry-1").performClick()
+        composeRule.onNodeWithTag("work-description").performScrollTo().performTextReplacement("Not saved")
+        composeRule.onNodeWithTag("work-entry-close").performScrollTo().performClick()
+        composeRule.onNodeWithText("Fortsett å redigere").performClick()
+        assertEquals("Not saved", viewModel.state.value.workDescription)
+        composeRule.onNodeWithTag("work-entry-close").performScrollTo().performClick()
+        composeRule.onNodeWithText("Forkast").performClick()
+        composeRule.onNodeWithTag("save-work").assertDoesNotExist()
+        assertEquals(original, viewModel.state.value.works.single().description)
     }
 
     @Test
@@ -278,7 +380,7 @@ class SharedWorkEntryTest {
         composeRule.waitUntil(5_000) { viewModel.state.value.works.isNotEmpty() }
         composeRule.onNodeWithTag("work-entry-1").performClick()
         composeRule.onNodeWithTag("work-description").performScrollTo().performTextReplacement("Updated")
-        composeRule.onNodeWithTag("save-work").performScrollTo().performClick()
+        composeRule.onNodeWithTag("save-work").assertIsDisplayed().performClick()
         composeRule.waitUntil(5_000) { viewModel.state.value.works.single().description == "Updated" }
         composeRule.onNodeWithTag("save-work").assertDoesNotExist()
     }
@@ -430,11 +532,11 @@ class SharedWorkEntryTest {
         composeRule.waitUntil(5_000) { viewModel.state.value.works.isNotEmpty() }
         composeRule.onNodeWithTag("work-entry-1").performClick()
 
-        composeRule.onNodeWithText("Perioderegistrering").assertIsDisplayed().performClick()
+        composeRule.onNodeWithText("Registrer flere dager").assertIsDisplayed().performClick()
 
         composeRule.onNodeWithText("Velg start- og sluttdato").assertIsDisplayed()
         composeRule.onNodeWithText("Periode").assertIsDisplayed()
-        composeRule.onNodeWithText("Perioderegistrering").assertIsDisplayed()
+        composeRule.onNodeWithText("Registrer flere dager").assertIsDisplayed()
     }
 
     @Test
@@ -449,7 +551,7 @@ class SharedWorkEntryTest {
         }
         composeRule.waitUntil(5_000) { viewModel.state.value.works.isNotEmpty() }
         composeRule.onNodeWithTag("work-entry-1").performClick()
-        composeRule.onNodeWithText("Perioderegistrering").performScrollTo().performClick()
+        composeRule.onNodeWithText("Registrer flere dager").performScrollTo().performClick()
         composeRule.onNodeWithText("Velg start- og sluttdato").performClick()
 
         composeRule.onNodeWithText("Velg datointervall").assertIsDisplayed()

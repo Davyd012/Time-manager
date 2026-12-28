@@ -301,7 +301,7 @@ private fun StopwatchAction(
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         LargeFloatingActionButton(
             onClick = onPrimaryAction,
-            containerColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             shape = CircleShape,
         ) {

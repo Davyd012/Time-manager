@@ -11,9 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Surface
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -27,7 +24,6 @@ import no.timnor.app.shared.features.shared_hours.presentation.SharedWorkSyncLab
 import no.timnor.app.shared.generated.resources.Res
 import no.timnor.app.shared.generated.resources.plannor_linked_project_label
 import no.timnor.app.shared.generated.resources.plannor_linked_project_unavailable
-import no.timnor.app.shared.platform.motion.rememberSystemAnimationsEnabled
 import no.timnor.app.shared.ui.theme.timnorSpacing
 import org.jetbrains.compose.resources.stringResource
 
@@ -41,7 +37,6 @@ internal fun ProjectSelector(
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
-    val animationsEnabled = rememberSystemAnimationsEnabled()
     Row(
         modifier = modifier.fillMaxWidth()
             .horizontalScroll(rememberScrollState())
@@ -50,25 +45,18 @@ internal fun ProjectSelector(
     ) {
         projects.forEach { project ->
             val isSelected = project.id == selectedProjectId
-            val containerColor = animateColorAsState(
-                targetValue = if (isSelected) colors.primaryContainer else colors.surface,
-                animationSpec = if (animationsEnabled) tween() else snap(),
-                label = "projectSelectorContainer",
-            )
-            val contentColor = animateColorAsState(
-                targetValue = if (isSelected) colors.onPrimaryContainer else colors.onSurface,
-                animationSpec = if (animationsEnabled) tween() else snap(),
-                label = "projectSelectorContent",
-            )
+            // Change the foreground and background together to avoid unreadable mid-transition text.
+            val containerColor = if (isSelected) colors.primaryContainer else colors.surface
+            val contentColor = if (isSelected) colors.onPrimaryContainer else colors.onSurface
             Surface(
                 onClick = { onProjectSelected(project.id) },
                 modifier = Modifier
                     .semantics { selected = isSelected }
                     .testTag("project-selector-${project.id}"),
                 shape = MaterialTheme.shapes.small,
-                color = containerColor.value,
-                contentColor = contentColor.value,
-                border = BorderStroke(1.dp, colors.outline),
+                color = containerColor,
+                contentColor = contentColor,
+                border = BorderStroke(1.dp, if (isSelected) colors.onPrimaryContainer else colors.outline),
             ) {
                 androidx.compose.foundation.layout.Column(
                     modifier = Modifier
@@ -90,6 +78,7 @@ internal fun ProjectSelector(
                             if (linkedName.isBlank()) stringResource(Res.string.plannor_linked_project_unavailable)
                             else stringResource(Res.string.plannor_linked_project_label, linkedName),
                             style = MaterialTheme.typography.labelSmall,
+                            color = if (isSelected) contentColor else colors.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )

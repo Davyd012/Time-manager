@@ -138,29 +138,14 @@ class SharedWorkReconciliationTest {
             ), 7))
     }
 
-    @Test fun projectMoveDeletesOldAllocationThenCreatesInNewProject() {
+    @Test fun legacyProjectMoveRequiresAtomicRelocation() {
         val moving = intent.copy(projectId = 9)
-        assertEquals(SharedWorkReconciliation.DeleteAllocation,
+        assertEquals(SharedWorkReconciliation.Conflict,
             planSharedWorkReconciliation(moving, baseline, remote, 8))
-        val afterDelete = baseline.copy(
-            entryRevision = 3,
-            allocationId = null,
-            allocationRevision = null,
-            allocationDurationSeconds = 3600,
-        )
-        val remoteAfterDelete = remote.copy(
-            entryRevision = 3,
-            allocatedSeconds = 0,
-            allocationId = null,
-            allocationRevision = null,
-            allocationProjectId = null,
-            allocationTaskId = null,
-            allocationSeconds = null,
-            allocationCount = 0,
-            allocationRowsTotalSeconds = 0,
-        )
-        assertEquals(SharedWorkReconciliation.CreateAllocation(3600, null),
-            planSharedWorkReconciliation(moving, afterDelete, remoteAfterDelete, 8))
+        assertEquals(SharedWorkReconciliation.Conflict,
+            planSharedWorkReconciliation(moving, baseline.copy(allocationId = null, allocationRevision = null),
+                remote.copy(allocationId = null, allocationRevision = null, allocationSeconds = null,
+                    allocatedSeconds = 0, allocationCount = 0), 8))
     }
 
     @Test fun unchangedLocalWorkAdoptsCompleteRemotePartialAllocationSplit() {

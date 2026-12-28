@@ -10,6 +10,23 @@ import org.junit.Test
 
 class NavigatorTest {
     @Test
+    fun projectsHubIsIndependentOfAccountProjectsAndPreservesBothStacks() {
+        val state = navigationState()
+        val navigator = Navigator(state)
+        navigator.openMonth(2026, 12, 24)
+        navigator.openAccountDestination(AppRoute.AccountProjects)
+        PageNavigator(navigator).select(AppRoute.ProjectHub)
+        assertEquals(AppRoute.ProjectHub, state.selectedTopLevelRoute)
+        assertEquals(listOf(AppRoute.ProjectHub), state.projectStack.toList())
+        assertEquals(AppRoute.AccountProjects, state.accountStack.last())
+        assertTrue(navigator.goBack())
+        assertEquals(AppRoute.Home, state.selectedTopLevelRoute)
+        assertEquals(AppRoute.MonthView(2026, 12, 24), state.homeStack.last())
+        PageNavigator(navigator).select(AppRoute.Account)
+        assertEquals(AppRoute.AccountProjects, state.accountStack.last())
+    }
+
+    @Test
     fun routeSerialNamesRemainCompatibleWithSavedNavigationState() {
         assertEquals("org.examples.time_manager.navigation.AppRoute", AppRoute.serializer().descriptor.serialName)
         assertEquals("org.examples.time_manager.navigation.AppRoute.Home", AppRoute.Home.serializer().descriptor.serialName)
@@ -84,6 +101,38 @@ class NavigatorTest {
         assertEquals(AppRoute.Projects, state.homeStack.last())
         assertTrue(navigator.goBack())
         assertEquals(AppRoute.Settings, state.homeStack.last())
+    }
+
+    @Test
+    fun accountStackPreservesHomeAndRestoresItsOwnProjectsRoute() {
+        val state = navigationState()
+        val navigator = Navigator(state)
+        navigator.openMonth(2026, 2, 7)
+        PageNavigator(navigator).select(AppRoute.Account)
+        navigator.openAccountDestination(AppRoute.AccountProjects)
+        PageNavigator(navigator).select(AppRoute.Stopwatch)
+        PageNavigator(navigator).select(AppRoute.Account)
+        assertEquals(AppRoute.AccountProjects, state.accountStack.last())
+        assertEquals(AppRoute.MonthView(2026, 2, 7), state.homeStack.last())
+        assertTrue(navigator.goBack())
+        assertEquals(AppRoute.Account, state.accountStack.last())
+        assertTrue(navigator.goBack())
+        assertEquals(AppRoute.Home, state.selectedTopLevelRoute)
+        assertEquals(AppRoute.MonthView(2026, 2, 7), state.homeStack.last())
+    }
+
+    @Test
+    fun accountRootAndReselectionDoNotDuplicateRoutes() {
+        val state = navigationState()
+        val navigator = Navigator(state)
+        navigator.openAccountDestination(AppRoute.AccountCreateTime)
+        navigator.openAccountDestination(AppRoute.AccountCreateTime)
+        assertEquals(2, state.accountStack.size)
+        PageNavigator(navigator).select(AppRoute.Account)
+        assertEquals(1, state.accountStack.size)
+        navigator.openAccountDestination(AppRoute.AccountProjects)
+        navigator.openAccountRoot()
+        assertEquals(listOf(AppRoute.Account), state.accountStack.toList())
     }
 
     @Test

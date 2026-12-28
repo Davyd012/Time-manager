@@ -1,6 +1,8 @@
 package no.timnor.app.shared.features.root.presentation.stopwatch.components
 
 import no.timnor.app.shared.features.root.presentation.newProject.components.ProjectHourlyRateLabel
+import no.timnor.app.shared.features.shared_hours.presentation.PlannorHint
+import no.timnor.app.shared.features.shared_hours.presentation.plannorHintAnchor
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -97,7 +99,8 @@ internal fun StopwatchSection(
             Card(
                 onClick = { showProjectPicker = true },
                 enabled = canChangeStopwatchProject(elapsed),
-                modifier = Modifier.fillMaxWidth().testTag("stopwatch-project-picker"),
+                modifier = Modifier.fillMaxWidth().testTag("stopwatch-project-picker")
+                    .then(plannorHintAnchor(PlannorHint.StopwatchProject, enabled = canChangeStopwatchProject(elapsed) && !showProjectPicker)),
                 shape = MaterialTheme.shapes.medium,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
             ) {

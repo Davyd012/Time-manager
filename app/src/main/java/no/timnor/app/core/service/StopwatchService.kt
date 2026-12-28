@@ -26,7 +26,6 @@ import no.timnor.app.core.service.util.Constants.ACTION_SERVICE_CANCEL
 import no.timnor.app.core.service.util.Constants.ACTION_SERVICE_START
 import no.timnor.app.core.service.util.Constants.ACTION_SERVICE_STOP
 import no.timnor.app.core.service.util.Constants.NOTIFICATION_CHANNEL_ID
-import no.timnor.app.core.service.util.Constants.NOTIFICATION_CHANNEL_NAME
 import no.timnor.app.core.service.util.Constants.NOTIFICATION_ID
 import no.timnor.app.core.service.util.formatTime
 import no.timnor.app.core.service.util.pad
@@ -184,7 +183,7 @@ class StopwatchService : Service() {
             notificationManager.notify(NOTIFICATION_ID, notification)
         } else {
             notificationManager.createNotificationChannel(
-                NotificationChannel(NOTIFICATION_CHANNEL_ID, NOTIFICATION_CHANNEL_NAME, NotificationManager.IMPORTANCE_LOW),
+                NotificationChannel(NOTIFICATION_CHANNEL_ID, getString(R.string.stopwatch_notification_channel), NotificationManager.IMPORTANCE_LOW),
             )
             ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
             isForeground = true

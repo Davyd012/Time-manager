@@ -18,6 +18,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.timnor.app.R
 import no.timnor.app.shared.features.shared_hours.domain.PlannorProjectSelection
+import no.timnor.app.shared.features.shared_hours.domain.canAddToTimnor
+import no.timnor.app.shared.features.shared_hours.presentation.PlannorProjectActions
+import no.timnor.app.shared.features.shared_hours.presentation.PlannorHint
+import no.timnor.app.shared.features.shared_hours.presentation.plannorHintAnchor
 import no.timnor.app.shared.ui.theme.timnorSpacing
 
 @Composable
@@ -37,40 +41,30 @@ fun PlannorProjectsScreen(viewModel: PlannorConnectionViewModel, onConnectRequir
             return@Column
         }
         val projects = state.projects.filter { state.projectSearch.isBlank() || it.name.contains(state.projectSearch.trim(), ignoreCase = true) }
+        val hintProjectId = projects.firstOrNull { it.available && !it.archived && it.linkedLocalProjectId == null }?.projectId
         LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth(), state = listState) {
             item(key = "project-filter") {
-                Column {
-        Text(stringResource(R.string.project_choose_explanation), style = MaterialTheme.typography.bodyMedium)
-        val count = selectedIds.size
-        Text(pluralStringResource(R.plurals.settings_selected_projects, count, count),
-            style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(vertical = MaterialTheme.timnorSpacing.small))
-        OutlinedTextField(value = state.projectSearch, onValueChange = viewModel::setProjectSearch,
-            label = { Text(stringResource(R.string.plannor_search_projects)) },
-            leadingIcon = { Icon(painterResource(R.drawable.baseline_search_24), contentDescription = null) },
-            singleLine = true, modifier = Modifier.fillMaxWidth())
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = viewModel::refreshProjects, enabled = !state.loading) {
-                Text(stringResource(if (state.projectError) R.string.entry_retry else R.string.plannor_refresh_projects))
-            }
-            if (state.loading) CircularProgressIndicator(modifier = Modifier.size(MaterialTheme.timnorSpacing.large))
-        }
-        if (state.projectError) {
-            Text(stringResource(R.string.plannor_error_projects), color = MaterialTheme.colorScheme.error)
-        }
-        if (state.projectSaveError) {
-            Text(stringResource(R.string.project_save_error), color = MaterialTheme.colorScheme.error)
-        }
-        if (projects.isEmpty() && !state.loading && !state.projectError) {
-            Text(stringResource(if (state.projectSearch.isBlank()) R.string.plannor_no_projects else R.string.plannor_no_project_search_results))
-        }
-                }
+                ProjectFilterHeader(
+                    state = state,
+                    selectedCount = selectedIds.size,
+                    empty = projects.isEmpty(),
+                    onSearch = viewModel::setProjectSearch,
+                    onRefresh = viewModel::refreshProjects,
+                )
             }
             items(projects, key = { it.projectId }) { project ->
-                ProjectRow(project.copy(selected = project.projectId in selectedIds), state.loading,
+                ProjectRow(
+                    project.copy(selected = project.projectId in selectedIds), state.loading,
                     onToggle = { viewModel.setProjectDraft(project.projectId, it) },
-                    onDetails = { detailsId = project.projectId })
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    onDetails = { detailsId = project.projectId },
+                    localProjectName = state.personalProjects.firstOrNull { it.id == project.linkedLocalProjectId }?.name,
+                    canAdd = project.canAddToTimnor() && project.projectId in selectedIds,
+                    onAdd = { viewModel.addProjectToTimnor(project.projectId) },
+                    modifier = plannorHintAnchor(PlannorHint.ProjectActions,
+                        enabled = project.projectId == hintProjectId && !state.loading && detailsId == null && !state.projectError,
+                        auto = state.projectSearch.isBlank() && state.projectDraftSelection == null),
+                )
+                Spacer(Modifier.height(MaterialTheme.timnorSpacing.small))
             }
         }
         if (state.projectDraftSelection != null) {
@@ -92,32 +86,76 @@ fun PlannorProjectsScreen(viewModel: PlannorConnectionViewModel, onConnectRequir
 }
 
 @Composable
-internal fun ProjectRow(project: PlannorProjectSelection, loading: Boolean, onToggle: (Boolean) -> Unit, onDetails: () -> Unit) {
-    val secondaryContentColor = if (project.selected) MaterialTheme.colorScheme.onPrimaryContainer
-        else MaterialTheme.colorScheme.onSurfaceVariant
-    Surface(
-        color = if (project.selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-        shape = MaterialTheme.shapes.small,
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            val description = stringResource(R.string.plannor_project_accessibility, project.name,
-                project.contextLabel?.takeIf(String::isNotBlank) ?: project.organizationName?.takeIf(String::isNotBlank)
-                ?: stringResource(R.string.plannor_project_context_unknown))
-            Checkbox(checked = project.selected, onCheckedChange = onToggle, enabled = project.available && !project.archived && !loading,
-                modifier = Modifier.semantics { contentDescription = description })
-            Icon(painterResource(R.drawable.baseline_work_outline_24), contentDescription = null,
-                modifier = Modifier.padding(end = MaterialTheme.timnorSpacing.small), tint = secondaryContentColor)
-            Column(Modifier.weight(1f).clickable(onClick = onDetails).padding(vertical = MaterialTheme.timnorSpacing.medium)) {
-                Text(project.name, style = MaterialTheme.typography.titleSmall)
-                Text(project.contextLabel?.takeIf(String::isNotBlank) ?: project.organizationName?.takeIf(String::isNotBlank)
-                    ?: stringResource(R.string.plannor_project_context_unknown), style = MaterialTheme.typography.bodySmall,
-                    color = secondaryContentColor)
-                if (project.linkedLocalProjectId != null) Text(stringResource(R.string.project_link_active),
-                    style = MaterialTheme.typography.labelMedium, color = secondaryContentColor)
-                if (project.archived) Text(stringResource(R.string.archived_project_label),
-                    style = MaterialTheme.typography.bodySmall, color = secondaryContentColor)
+private fun ProjectFilterHeader(
+    state: PlannorConnectionUiState,
+    selectedCount: Int,
+    empty: Boolean,
+    onSearch: (String) -> Unit,
+    onRefresh: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.timnorSpacing.small)) {
+        Text(stringResource(R.string.project_choose_explanation), style = MaterialTheme.typography.bodyMedium)
+        Text(pluralStringResource(R.plurals.settings_selected_projects, selectedCount, selectedCount),
+            style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        OutlinedTextField(value = state.projectSearch, onValueChange = onSearch,
+            label = { Text(stringResource(R.string.plannor_search_projects)) },
+            leadingIcon = { Icon(painterResource(R.drawable.baseline_search_24), contentDescription = null) },
+            singleLine = true, modifier = Modifier.fillMaxWidth())
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onRefresh, enabled = !state.loading) {
+                Text(stringResource(if (state.projectError) R.string.entry_retry else R.string.plannor_refresh_projects))
             }
-            TextButton(onClick = onDetails) { Text(stringResource(R.string.project_details)) }
+            if (state.loading) CircularProgressIndicator(modifier = Modifier.size(MaterialTheme.timnorSpacing.large))
+        }
+        if (state.projectError) Text(stringResource(R.string.plannor_error_projects), color = MaterialTheme.colorScheme.error)
+        if (state.projectSaveError) Text(stringResource(R.string.project_save_error), color = MaterialTheme.colorScheme.error)
+        if (empty && !state.loading && !state.projectError) {
+            Text(stringResource(if (state.projectSearch.isBlank()) R.string.plannor_no_projects else R.string.plannor_no_project_search_results))
+        }
+    }
+}
+
+@Composable
+internal fun ProjectRow(
+    project: PlannorProjectSelection,
+    loading: Boolean,
+    onToggle: (Boolean) -> Unit,
+    onDetails: () -> Unit,
+    localProjectName: String? = null,
+    canAdd: Boolean = false,
+    onAdd: () -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val spacing = MaterialTheme.timnorSpacing
+    Surface(color = colors.surfaceContainerLow, shape = MaterialTheme.shapes.medium,
+        modifier = modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(spacing.small),
+            verticalArrangement = Arrangement.spacedBy(spacing.extraSmall)) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                val context = project.contextLabel?.takeIf(String::isNotBlank)
+                    ?: project.organizationName?.takeIf(String::isNotBlank)
+                    ?: stringResource(R.string.plannor_project_context_unknown)
+                val description = stringResource(R.string.plannor_project_accessibility, project.name, context)
+                Checkbox(checked = project.selected, onCheckedChange = onToggle,
+                    enabled = project.available && !project.archived && !loading,
+                    modifier = Modifier.semantics { contentDescription = description })
+                Column(Modifier.weight(1f).clickable(onClick = onDetails).padding(vertical = spacing.small)) {
+                    Text(project.name, style = MaterialTheme.typography.titleSmall)
+                    Text(context, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    if (project.archived) Text(stringResource(R.string.archived_project_label),
+                        style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                }
+            }
+            PlannorProjectActions(
+                projectName = project.name,
+                linkedName = localProjectName,
+                isLinked = project.linkedLocalProjectId != null,
+                showAdd = canAdd,
+                enabled = !loading,
+                onAdd = onAdd,
+                onOpenLink = onDetails,
+            )
         }
     }
 }

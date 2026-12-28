@@ -96,6 +96,12 @@ interface TimnorPersistence {
 
     suspend fun upsertWork(work: StoredWork)
 
+    /** Existing row move; implementations must validate the consent against durable account state. */
+    suspend fun upsertWork(work: StoredWork, move: WorkProjectMove) {
+        check(move == WorkProjectMove.NONE)
+        upsertWork(work)
+    }
+
     /** Inserts or updates a related set of work entries as one atomic storage mutation. */
     suspend fun upsertWorks(works: List<StoredWork>)
 

@@ -4,6 +4,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -20,6 +22,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import kotlinx.datetime.LocalTime
@@ -82,11 +86,26 @@ internal fun WorkEntryManualFields(
                 onClick = { showDatePicker = true },
                 modifier = Modifier.testTag("work-date-picker-field"),
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.timnorSpacing.small)) {
-                WorkTimeField(startTime, stringResource(Res.string.work_start_time_hint),
-                    { showTimePicker = true }, Modifier.weight(1f).testTag("work-start-time-picker-field"))
-                WorkTimeField(endTime?.toString() ?: "—", stringResource(Res.string.work_end_time_hint),
-                    { showEndTimePicker = true }, Modifier.weight(1f).testTag("work-end-time-picker-field"))
+            val spacing = MaterialTheme.timnorSpacing
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val stacked = maxWidth / LocalDensity.current.fontScale.coerceAtLeast(1f) < spacing.extraLarge * 8
+                val startLabel = stringResource(Res.string.work_start_time_hint)
+                val endLabel = stringResource(Res.string.work_end_time_hint)
+                if (stacked) {
+                    Column(verticalArrangement = Arrangement.spacedBy(spacing.small)) {
+                        WorkTimeField(startTime, startLabel, { showTimePicker = true },
+                            Modifier.fillMaxWidth().testTag("work-start-time-picker-field"))
+                        WorkTimeField(endTime?.toString() ?: "—", endLabel, { showEndTimePicker = true },
+                            Modifier.fillMaxWidth().testTag("work-end-time-picker-field"))
+                    }
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(spacing.small)) {
+                        WorkTimeField(startTime, startLabel, { showTimePicker = true },
+                            Modifier.weight(1f).testTag("work-start-time-picker-field"))
+                        WorkTimeField(endTime?.toString() ?: "—", endLabel, { showEndTimePicker = true },
+                            Modifier.weight(1f).testTag("work-end-time-picker-field"))
+                    }
+                }
             }
             if (endTime != null && endTime.toString() < startTime) {
                 Text(stringResource(Res.string.work_end_next_day), style = MaterialTheme.typography.bodySmall)
@@ -149,11 +168,30 @@ private fun WorkEntryPickerField(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(androidx.compose.ui.unit.Dp.Hairline, MaterialTheme.colorScheme.outline),
     ) {
-        ListItem(
-            headlineContent = { Text(label, style = MaterialTheme.typography.bodyMedium) },
-            leadingContent = { Icon(painterResource(icon), contentDescription = null) },
-            trailingContent = { Text(value, style = MaterialTheme.typography.labelLarge) },
-            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        )
+        val spacing = MaterialTheme.timnorSpacing
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val stacked = maxWidth / LocalDensity.current.fontScale.coerceAtLeast(1f) < spacing.extraLarge * 8
+            if (stacked) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().heightIn(min = spacing.large * 2)
+                        .padding(spacing.medium),
+                    horizontalArrangement = Arrangement.spacedBy(spacing.small),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(painterResource(icon), contentDescription = null)
+                    Column(Modifier.weight(1f)) {
+                        Text(label, style = MaterialTheme.typography.bodyMedium)
+                        Text(value, style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+            } else {
+                ListItem(
+                    headlineContent = { Text(label, style = MaterialTheme.typography.bodyMedium) },
+                    leadingContent = { Icon(painterResource(icon), contentDescription = null) },
+                    trailingContent = { Text(value, style = MaterialTheme.typography.labelLarge) },
+                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                )
+            }
+        }
     }
 }

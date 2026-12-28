@@ -42,6 +42,9 @@ class CoordinatedTimnorPersistence(
     override suspend fun upsertWork(work: StoredWork) =
         coordinator.mutate { delegate.upsertWork(work) }
 
+    override suspend fun upsertWork(work: StoredWork, move: no.timnor.app.shared.data.persistence.WorkProjectMove) =
+        coordinator.mutate { delegate.upsertWork(work, move) }
+
     override suspend fun upsertWorks(works: List<StoredWork>) =
         coordinator.mutate { delegate.upsertWorks(works) }
 

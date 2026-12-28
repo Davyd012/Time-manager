@@ -60,7 +60,7 @@ import no.timnor.app.shared.generated.resources.export_btn
 import no.timnor.app.shared.generated.resources.export_spreadsheet
 import no.timnor.app.shared.generated.resources.export_to_excel_subtitle
 import no.timnor.app.shared.generated.resources.export_to_excel_title
-import no.timnor.app.shared.generated.resources.icon_import_export
+import no.timnor.app.shared.platform.documents.excelExportIcon
 import no.timnor.app.shared.generated.resources.month_label
 import no.timnor.app.shared.generated.resources.next_year_cd
 import no.timnor.app.shared.generated.resources.previous_year_cd
@@ -120,7 +120,7 @@ internal fun TimnorMonthExportDialog(
                     horizontalArrangement = Arrangement.spacedBy(MaterialTheme.timnorSpacing.small),
                 ) {
                     Icon(
-                        painter = painterResource(Res.drawable.icon_import_export),
+                        painter = painterResource(excelExportIcon),
                         contentDescription = stringResource(Res.string.export_spreadsheet),
                         tint = MaterialTheme.colorScheme.secondary,
                         modifier = Modifier

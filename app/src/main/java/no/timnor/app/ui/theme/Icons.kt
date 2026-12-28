@@ -17,7 +17,7 @@ fun pauseTimerIcon(): ImageVector {
 
 @Composable
 fun exportIcon(): ImageVector {
-    return ImageVector.vectorResource(id = R.drawable.baseline_import_export_24)
+    return ImageVector.vectorResource(id = R.drawable.baseline_file_download_24)
 }
 
 @Composable

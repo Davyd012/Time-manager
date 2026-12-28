@@ -5,6 +5,16 @@ import kotlin.test.assertEquals
 
 class SharedAppNavigationStateTest {
     @Test
+    fun projectsIsSeparateFromAccountAndPreservesHomeRoute() {
+        val home = SharedAppNavigationState().openHomeRoute(SharedHomeRoute.MonthView)
+        val projects = home.selectTab(SharedAppTab.Projects)
+        assertEquals(SharedAppDestination.Projects, projects.destination)
+        assertEquals(SharedAppDestination.Plannor, projects.selectTab(SharedAppTab.Plannor).destination)
+        assertEquals(SharedAppDestination.MonthView, projects.onPlatformBack()?.destination)
+        assertEquals(SharedAppDestination.MonthView, projects.selectTab(SharedAppTab.Home).destination)
+    }
+
+    @Test
     fun returningToHomeTabRestoresItsNestedRoute() {
         val settings = SharedAppNavigationState().openHomeRoute(SharedHomeRoute.Settings)
         val stopwatch = settings.selectTab(SharedAppTab.Stopwatch)
@@ -59,6 +69,17 @@ class SharedAppNavigationStateTest {
         val stopwatch = backup.selectTab(SharedAppTab.Stopwatch)
         assertEquals(SharedAppDestination.Stopwatch, stopwatch.destination)
         assertEquals(SharedAppDestination.Backup, stopwatch.selectTab(SharedAppTab.Home).destination)
+    }
+
+    @Test
+    fun plannorTabRestoresTheHomeRouteAndBackReturnsToIt() {
+        val state = SharedAppNavigationState().openHomeRoute(SharedHomeRoute.Backup)
+        val account = state.selectTab(SharedAppTab.Plannor)
+        assertEquals(SharedAppDestination.Plannor, account.destination)
+        assertEquals(SharedAppDestination.Backup, account.selectTab(SharedAppTab.Home).destination)
+        assertEquals(SharedAppDestination.Backup, account.onPlatformBack()?.destination)
+        assertEquals(SharedAppDestination.Plannor, account.selectTab(SharedAppTab.Stopwatch)
+            .selectTab(SharedAppTab.Plannor).destination)
     }
 
     @Test

@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import no.timnor.app.shared.features.shared_hours.domain.PersonalTimeEntry
 import no.timnor.app.shared.features.shared_hours.domain.PlannorProjectSelection
@@ -27,11 +28,11 @@ class SettingsListsTest {
                 ProjectRow(project, loading = false, onToggle = { selected = it }, onDetails = { details = true })
             }
         }
-        composeRule.onNodeWithText(composeRule.activity.getString(R.string.project_link_active)).assertIsDisplayed()
+        composeRule.onNodeWithTag("plannor-project-linked").assertIsDisplayed()
         composeRule.onNodeWithContentDescription(composeRule.activity.getString(R.string.plannor_project_accessibility, "SBI",
             composeRule.activity.getString(R.string.plannor_project_context_unknown))).performClick()
         composeRule.runOnIdle { assertEquals(true, selected); assertEquals(false, details) }
-        composeRule.onNodeWithText(composeRule.activity.getString(R.string.project_details)).performClick()
+        composeRule.onNodeWithTag("plannor-project-edit").performClick()
         composeRule.runOnIdle { assertEquals(true, details) }
     }
 

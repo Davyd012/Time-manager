@@ -18,6 +18,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -34,6 +42,7 @@ import no.timnor.app.features.sharedhours.PlannorSettingsDestination
 import no.timnor.app.shared.features.settings.domain.TimnorSettingsViewModel
 import no.timnor.app.shared.features.root.domain.TimnorHomeViewModel
 import no.timnor.app.shared.features.root.presentation.home.TimnorHomeScreen
+import no.timnor.app.shared.features.root.presentation.projects.TimnorProjectsScreen
 import no.timnor.app.shared.features.month_view.presentation.TimnorMonthViewScreen
 import no.timnor.app.shared.features.root.presentation.stopwatch.TimnorStopwatchScreen
 import no.timnor.app.features.root.presentation.components.BottomBar
@@ -101,6 +110,13 @@ fun AppNavHost(
                     modifier = Modifier.statusBarsPadding(),
                 )
             }
+            entry<AppRoute.ProjectHub> {
+                TimnorProjectsScreen(
+                    state = sharedHomeState,
+                    viewModel = sharedHomeViewModel,
+                    modifier = Modifier.statusBarsPadding(),
+                )
+            }
             entry<AppRoute.Stopwatch> {
                 TimnorStopwatchScreen(
                     state = sharedHomeState,
@@ -152,6 +168,33 @@ fun AppNavHost(
                     onRestored = {},
                 )
             }
+            entry<AppRoute.Account> {
+                PlannorSettingsScreen(
+                    plannorConnectionViewModel,
+                    PlannorSettingsDestination.Account,
+                    onBack = { navigator.goBack() },
+                    showBack = false,
+                    onConnectRequired = navigator::openAccountRoot,
+                    onOpenProjects = { navigator.openAccountDestination(AppRoute.AccountProjects) },
+                    onCreateTime = { navigator.openAccountDestination(AppRoute.AccountCreateTime) },
+                )
+            }
+            entry<AppRoute.AccountProjects> {
+                PlannorSettingsScreen(
+                    plannorConnectionViewModel,
+                    PlannorSettingsDestination.Projects,
+                    onBack = { navigator.goBack() },
+                    onConnectRequired = navigator::openAccountRoot,
+                )
+            }
+            entry<AppRoute.AccountCreateTime> {
+                PlannorSettingsScreen(
+                    plannorConnectionViewModel,
+                    PlannorSettingsDestination.CreateTime,
+                    onBack = { navigator.goBack() },
+                    onConnectRequired = navigator::openAccountRoot,
+                )
+            }
             entry<AppRoute.PlannorAccount> {
                 PlannorSettingsScreen(
                     plannorConnectionViewModel,
@@ -197,37 +240,21 @@ fun AppNavHost(
         },
     )
 
+    val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     Scaffold(
+        modifier = Modifier.imePadding(),
         bottomBar = {
-            val items = listOf(
-                BottomBarItem(
-                    direction = AppRoute.Home,
-                    icon = homeIcon(filled = false),
-                    activeIcon = homeIcon(),
-                    label = stringResource(R.string.home_tab)
-                ),
-                BottomBarItem(
-                    direction = AppRoute.Stopwatch,
-                    icon = watchIcon(filled = false),
-                    activeIcon = watchIcon(),
-                    label = stringResource(R.string.stopwatch_tab)
+            if (!imeVisible) {
+                AppBottomNavigation(
+                    selected = navigationState.selectedTopLevelRoute,
+                    onSelect = { route ->
+                        if (route == AppRoute.Home && navigationState.selectedTopLevelRoute == AppRoute.Home) {
+                            homeReselectionCount++
+                        }
+                        PageNavigator(navigator).select(route)
+                    },
                 )
-            )
-
-            BottomBar(
-                items = items,
-                isCurrent = { route -> navigationState.selectedTopLevelRoute == route },
-                onSelect = { route: TopLevelRoute ->
-                    if (
-                        route == AppRoute.Home &&
-                        navigationState.selectedTopLevelRoute == AppRoute.Home
-                    ) {
-                        homeReselectionCount++
-                    }
-                    PageNavigator(navigator).select(route)
-                },
-                modifier = Modifier
-            )
+            }
         },
     ) { paddingValues ->
         val statusBarSurface = if (navigationState.selectedTopLevelRoute == AppRoute.Home) {
@@ -240,7 +267,29 @@ fun AppNavHost(
             onBack = { if (!navigator.goBack()) onExit() },
             modifier = Modifier
                 .background(statusBarSurface)
-                .padding(bottom = paddingValues.calculateBottomPadding()),
+                .padding(bottom = paddingValues.calculateBottomPadding())
+                .consumeWindowInsets(PaddingValues(bottom = paddingValues.calculateBottomPadding())),
         )
     }
+}
+
+@Composable
+private fun AppBottomNavigation(selected: TopLevelRoute, onSelect: (TopLevelRoute) -> Unit) {
+    val items = listOf(
+        BottomBarItem(direction = AppRoute.Home, icon = homeIcon(filled = false), activeIcon = homeIcon(), label = stringResource(R.string.home_tab)),
+        BottomBarItem(
+            direction = AppRoute.ProjectHub,
+            icon = ImageVector.vectorResource(R.drawable.baseline_work_outline_24),
+            activeIcon = ImageVector.vectorResource(R.drawable.baseline_work_outline_24),
+            label = stringResource(R.string.settings_projects_title),
+        ),
+        BottomBarItem(direction = AppRoute.Stopwatch, icon = watchIcon(filled = false), activeIcon = watchIcon(), label = stringResource(R.string.stopwatch_tab)),
+        BottomBarItem(
+            direction = AppRoute.Account,
+            icon = ImageVector.vectorResource(R.drawable.account_outline),
+            activeIcon = ImageVector.vectorResource(R.drawable.baseline_person_24),
+            label = stringResource(R.string.account_tab),
+        ),
+    )
+    BottomBar(items = items, isCurrent = { it == selected }, onSelect = onSelect)
 }

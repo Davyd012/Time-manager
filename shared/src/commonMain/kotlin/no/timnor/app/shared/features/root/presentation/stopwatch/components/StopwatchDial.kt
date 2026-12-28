@@ -57,7 +57,7 @@ internal fun StopwatchDial(elapsedSeconds: Int, isRunning: Boolean, diameter: Dp
             progress = { secondsOnDial.toFloat() / SECONDS_PER_REVOLUTION },
             modifier = Modifier.size(diameter).clearAndSetSemantics {},
             color = scheme.secondary,
-            trackColor = scheme.outlineVariant,
+            trackColor = scheme.outline,
             strokeWidth = spacing.small,
             strokeCap = StrokeCap.Round,
             gapSize = spacing.extraSmall,

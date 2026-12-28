@@ -12,8 +12,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -29,7 +31,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.unit.dp
+import no.timnor.app.shared.ui.theme.timnorDimensions
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
@@ -200,6 +202,7 @@ fun PlannorSettingsScreen(
     onConnectRequired: () -> Unit,
     onOpenProjects: () -> Unit = {},
     onCreateTime: () -> Unit = {},
+    showBack: Boolean = true,
 ) {
     val backLabel = stringResource(R.string.back_cd)
     val title = when (destination) {
@@ -215,9 +218,10 @@ fun PlannorSettingsScreen(
         contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             TopAppBar(
-                title = { Text(title) },
+                title = { Text(if (showBack) title else stringResource(R.string.plannor_tab)) },
+                actions = { no.timnor.app.shared.features.shared_hours.presentation.PlannorSpotlightHelpButton() },
                 navigationIcon = {
-                    IconButton(
+                    if (showBack) IconButton(
                         onClick = onBack,
                         modifier = androidx.compose.ui.Modifier.semantics {
                             contentDescription = backLabel
@@ -232,29 +236,30 @@ fun PlannorSettingsScreen(
         if (destination == PlannorSettingsDestination.ShareTime) {
             AllocateExistingTimeScreen(
                 viewModel = viewModel,
-                modifier = androidx.compose.ui.Modifier.fillMaxSize().padding(padding),
+                modifier = androidx.compose.ui.Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding),
                 onConnectRequired = onConnectRequired,
             )
         } else if (destination == PlannorSettingsDestination.AllocationsReview) {
             SharedAllocationsScreen(viewModel = viewModel, onConnectRequired = onConnectRequired,
-                modifier = androidx.compose.ui.Modifier.fillMaxSize().padding(padding))
+                modifier = androidx.compose.ui.Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding))
         } else if (destination == PlannorSettingsDestination.Projects) {
             PlannorProjectsScreen(
                 viewModel = viewModel,
-                modifier = androidx.compose.ui.Modifier.fillMaxSize().padding(padding)
+                modifier = androidx.compose.ui.Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
                     .padding(MaterialTheme.spacing.medium),
                 onConnectRequired = onConnectRequired,
             )
         } else {
             Column(
-                modifier = androidx.compose.ui.Modifier.fillMaxSize().padding(padding)
+                modifier = androidx.compose.ui.Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
                     .verticalScroll(rememberScrollState()).padding(MaterialTheme.spacing.medium),
+                horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
             ) {
                 PlannorConnectionSection(
                     viewModel = viewModel,
                     destination = destination,
-                    modifier = androidx.compose.ui.Modifier.fillMaxWidth(),
+                    modifier = androidx.compose.ui.Modifier.widthIn(max = MaterialTheme.timnorDimensions.formMaxWidth).fillMaxWidth(),
                     onConnectRequired = onConnectRequired,
                     onOpenProjects = onOpenProjects,
                     onCreateTime = onCreateTime,

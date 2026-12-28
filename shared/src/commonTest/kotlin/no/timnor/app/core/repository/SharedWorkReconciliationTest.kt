@@ -62,24 +62,10 @@ class SharedWorkReconciliationTest {
     }
 
     @Test
-    fun projectMoveDeletesOwnedAllocationThenCreatesOnlyWhatFits() {
+    fun legacyProjectMoveRequiresAtomicRelocation() {
         val moved = intent.copy(projectId = 21, durationSeconds = 1_800)
-        assertEquals(SharedWorkReconciliation.DeleteAllocation,
+        assertEquals(SharedWorkReconciliation.Conflict,
             planSharedWorkReconciliation(moved, baseline, remote, 8))
-        val afterDelete = baseline.copy(entryRevision = 3, allocationId = null, allocationRevision = null)
-        val deletedRemote = remote.copy(
-            entryRevision = 3,
-            allocatedSeconds = 1_800,
-            allocationId = null,
-            allocationRevision = null,
-            allocationProjectId = null,
-            allocationTaskId = null,
-            allocationSeconds = null,
-            allocationCount = 1,
-            allocationRowsTotalSeconds = 1_800,
-        )
-        assertEquals(SharedWorkReconciliation.CreateAllocation(1_800, 31),
-            planSharedWorkReconciliation(moved, afterDelete, deletedRemote, 8))
     }
 
     @Test

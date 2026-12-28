@@ -10,7 +10,21 @@ class Navigator(private val state: NavigationState) {
             goBack()
             return
         }
+        if (route == AppRoute.Account && state.selectedTopLevelRoute == AppRoute.Account) {
+            while (state.accountStack.size > 1) state.accountStack.removeAt(state.accountStack.lastIndex)
+        }
         state.select(route)
+    }
+
+    fun openAccountDestination(route: AppRoute) {
+        require(route == AppRoute.AccountProjects || route == AppRoute.AccountCreateTime)
+        if (state.accountStack.lastOrNull() != route) state.accountStack.add(route)
+        state.select(AppRoute.Account)
+    }
+
+    fun openAccountRoot() {
+        while (state.accountStack.size > 1) state.accountStack.removeAt(state.accountStack.lastIndex)
+        state.select(AppRoute.Account)
     }
 
     fun openMonth(year: Int, month: Int, selectedDay: Int) {
@@ -49,7 +63,12 @@ class Navigator(private val state: NavigationState) {
                     false
                 }
             }
-            AppRoute.Stopwatch -> {
+            AppRoute.Account -> {
+                if (state.accountStack.size > 1) state.accountStack.removeAt(state.accountStack.lastIndex)
+                else state.select(AppRoute.Home)
+                true
+            }
+            AppRoute.Stopwatch, AppRoute.ProjectHub -> {
                 state.select(AppRoute.Home)
                 true
             }
